@@ -140,7 +140,7 @@ const NdviMonitoring = () => {
             <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} style={{ padding: '8px', background: '#081523', border: '1px solid var(--line)', color: '#e9f2fb', borderRadius: '6px' }} />
             <button onClick={run} disabled={loading} style={{ background: 'linear-gradient(135deg, var(--cyan,#7de3ff), #3b82f6)', color: '#07111e', border: 'none', padding: '8px 16px', borderRadius: '6px', cursor: 'pointer', fontWeight: 600, fontSize: '0.72rem' }}>{loading ? 'Loading...' : 'Analyze'}</button>
           </div>
-          {loading && <Loader />}
+          {loading && <><Loader /><div style={{ padding: '12px', color: 'var(--muted)', fontSize: '0.8rem' }}>Processing satellite imagery (Sentinel-2 COG read + NDVI calculation). This may take up to 2 minutes. Please wait...</div></>}
           {error && <ErrorMessage message={error} />}
         </Card.Body>
       </Card>
