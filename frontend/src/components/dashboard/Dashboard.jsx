@@ -93,7 +93,7 @@ const Dashboard = ({
       {weatherError && (
         <section className="dashboard-alert-stack panel">
           <div className="dashboard-section__body">
-            <ErrorMessage title="Weather analysis unavailable" message={weatherError} onRetry={onAnalyze} retryLabel="Retry analysis" />
+            <ErrorMessage title="Weather analysis" message={weatherError} onRetry={onAnalyze} retryLabel="Retry analysis" />
           </div>
         </section>
       )}
@@ -255,7 +255,7 @@ const Dashboard = ({
           {elevationError && (
             <EmptyState
               illustration="data"
-              title="Elevation data unavailable"
+              title="Elevation data"
               message={elevationError}
             />
           )}
