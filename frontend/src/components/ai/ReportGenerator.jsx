@@ -4,7 +4,7 @@ import Card from '../common/Card.jsx';
 import Loader from '../common/Loader.jsx';
 import ErrorMessage from '../common/ErrorMessage.jsx';
 import Button from '../common/Button.jsx';
-import { CheckCircle, AlertCircle, XCircle, HelpCircle, Download, FileText, MapPin, Globe } from 'lucide-react';
+import { CheckCircle, AlertCircle, XCircle, HelpCircle, Download, FileText, MapPin, Globe, ChevronDown, ChevronUp } from 'lucide-react';
 
 const ReportGenerator = ({ context, className = '' }) => {
   const [preview, setPreview] = useState(null);
@@ -12,6 +12,7 @@ const ReportGenerator = ({ context, className = '' }) => {
   const [downloadLoading, setDownloadLoading] = useState({ pdf: false, docx: false });
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
+  const [previewExpanded, setPreviewExpanded] = useState(false);
 
   const getDataStatus = (data) => {
     if (!data) return { label: 'Unavailable', color: '#ff6b6b', icon: XCircle, bg: 'rgba(255,107,107,0.1)', border: '#ff6b6b' };
@@ -39,6 +40,7 @@ const ReportGenerator = ({ context, className = '' }) => {
         fireWeather: context?.fireWeather,
       });
       setPreview(data);
+      setPreviewExpanded(true);
     } catch (err) {
       setError(err.message || 'Failed to generate report preview.');
     } finally {
@@ -138,17 +140,27 @@ const ReportGenerator = ({ context, className = '' }) => {
 
   const region = context?.region;
 
+  const cardStyle = {
+    padding: '16px',
+    background: 'rgba(159,194,226,0.03)',
+    border: `1px solid ${status.border}30`,
+    borderRadius: '10px',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '8px',
+  };
+
   return (
     <Card className={`report-generator ${className}`} padding bordered elevated>
       <Card.Header>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
+          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '16px' }}>
             <div>
               <p className="eyebrow">PANCHTATVA REPORTS</p>
               <h2 style={{ margin: '4px 0 0' }}>Environmental Intelligence Report</h2>
             </div>
             {region && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '0.875rem', color: '#9fc2e2' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '0.875rem', color: '#9fc2e2', flexWrap: 'wrap' }}>
                 <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <MapPin size={16} />
                   <strong>{region.name}</strong>
@@ -164,11 +176,11 @@ const ReportGenerator = ({ context, className = '' }) => {
 
       <Card.Body className="report-generator__body">
         {error && (
-          <div style={{ 
-            padding: '16px', 
-            background: 'rgba(255,107,107,0.1)', 
-            border: '1px solid rgba(255,107,107,0.3)', 
-            borderRadius: '8px', 
+          <div style={{
+            padding: '16px',
+            background: 'rgba(255,107,107,0.1)',
+            border: '1px solid rgba(255,107,107,0.3)',
+            borderRadius: '8px',
             color: '#ff6b6b',
             marginBottom: '16px',
             display: 'flex',
@@ -184,11 +196,11 @@ const ReportGenerator = ({ context, className = '' }) => {
         )}
 
         {success && (
-          <div style={{ 
-            padding: '16px', 
-            background: 'rgba(113,232,168,0.1)', 
-            border: '1px solid rgba(113,232,168,0.3)', 
-            borderRadius: '8px', 
+          <div style={{
+            padding: '16px',
+            background: 'rgba(113,232,168,0.1)',
+            border: '1px solid rgba(113,232,168,0.3)',
+            borderRadius: '8px',
             color: '#71e8a8',
             marginBottom: '16px',
             display: 'flex',
@@ -201,136 +213,206 @@ const ReportGenerator = ({ context, className = '' }) => {
         )}
 
         {!region ? (
-          <div className="report-generator__empty" style={{ textAlign: 'center', padding: '40px 20px' }}>
-            <Globe size={48} style={{ color: '#587087', marginBottom: '16px', opacity: 0.5 }} />
-            <h3 style={{ margin: '0 0 8px', color: '#e8eef6' }}>No Location Selected</h3>
-            <p style={{ color: '#587087', margin: '0 0 24px', maxWidth: '400px' }}>
-              Please select a location in the <strong>EARTH</strong> module and run analysis first. 
+          <div className="report-generator__empty" style={{ textAlign: 'center', padding: '48px 24px' }}>
+            <Globe size={56} style={{ color: '#587087', marginBottom: '20px', opacity: 0.5 }} />
+            <h3 style={{ margin: '0 0 10px', color: '#e8eef6', fontSize: '1.15rem' }}>No Location Selected</h3>
+            <p style={{ color: '#587087', margin: '0 0 24px', maxWidth: '420px', lineHeight: 1.6 }}>
+              Please select a location in the <strong>EARTH</strong> module and run analysis first.
               Then return here to generate a comprehensive environmental report across all five elements.
             </p>
-            <Button variant="ghost" onClick={() => window.location.href = '/earth'}>
+            <Button variant="ghost" onClick={() => window.location.href = '/earth'} size="md">
               Go to EARTH Module
             </Button>
           </div>
         ) : (
           <>
-            <div style={{ marginBottom: '24px' }}>
-              <p className="eyebrow" style={{ marginBottom: '12px' }}>DATA AVAILABILITY BY ELEMENT</p>
+            <section style={{ marginBottom: '24px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px', flexWrap: 'wrap', gap: '12px' }}>
+                <p className="eyebrow" style={{ marginBottom: 0 }}>DATA AVAILABILITY BY ELEMENT</p>
+                <span style={{ fontSize: '0.7rem', color: 'var(--muted)', fontFamily: '\'DM Mono\', monospace' }}>
+                  {elements.filter(e => e.status.label === 'Available').length} / {elements.length} elements with data
+                </span>
+              </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
                 {elements.map(({ name, status, description }) => (
-                  <div key={name} style={{ 
-                    padding: '16px', 
-                    background: 'rgba(159,194,226,0.03)', 
-                    border: `1px solid ${status.border}30`, 
+                  <div key={name} style={{
+                    padding: '16px',
+                    background: 'rgba(159,194,226,0.03)',
+                    border: `1px solid ${status.border}30`,
                     borderRadius: '10px',
                     display: 'flex',
                     flexDirection: 'column',
                     gap: '8px'
                   }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <span style={{ 
-                        width: '32px', 
-                        height: '32px', 
-                        borderRadius: '8px', 
-                        background: `${status.color}20`, 
-                        display: 'flex', 
-                        alignItems: 'center', 
-                        justifyContent: 'center' 
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      <span style={{
+                        width: '36px',
+                        height: '36px',
+                        borderRadius: '9px',
+                        background: `${status.color}20`,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center'
                       }}>
-                        <status.icon size={16} color={status.color} />
+                        <status.icon size={18} color={status.color} />
                       </span>
-                      <div>
-                        <strong style={{ fontSize: '0.95rem', color: '#e8eef6' }}>{name}</strong>
-                        <span style={{ fontSize: '0.7rem', color: status.color, textTransform: 'uppercase', letterSpacing: '0.05em' }}>{status.label}</span>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <strong style={{ fontSize: '0.9rem', color: '#e8eef6', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', display: 'block' }}>{name}</strong>
+                        <span style={{ fontSize: '0.65rem', color: status.color, textTransform: 'uppercase', letterSpacing: '0.06em' }}>{status.label}</span>
                       </div>
                     </div>
-                    <p style={{ fontSize: '0.75rem', color: '#587087', margin: 0 }}>{description}</p>
+                    <p style={{ fontSize: '0.72rem', color: '#587087', margin: 0, lineHeight: 1.4 }}>{description}</p>
                   </div>
                 ))}
               </div>
-            </div>
+            </section>
 
-            <div style={{ 
-              display: 'flex', 
-              flexWrap: 'wrap', 
-              gap: '12px', 
-              marginBottom: '24px',
-              alignItems: 'center'
-            }}>
-              <Button 
-                variant="primary" 
-                onClick={handlePreview} 
-                disabled={loading}
-                leftIcon={loading ? null : <FileText size={18} />}
-                size="md"
-              >
-                {loading ? <Loader label="Generating preview…" size="sm" /> : 'Generate Report Preview'}
-              </Button>
+            <section style={{ marginBottom: '24px' }}>
+              <p className="eyebrow" style={{ marginBottom: '16px' }}>REPORT ACTIONS</p>
+              <div style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: '12px',
+                alignItems: 'stretch'
+              }}>
+                <Button
+                  variant="primary"
+                  onClick={handlePreview}
+                  disabled={loading}
+                  leftIcon={<FileText size={18} />}
+                  size="md"
+                  style={{ flex: '1 1 280px', minWidth: '200px' }}
+                >
+                  {loading ? (
+                    <>
+                      <Loader label="" size="sm" style={{ width: '18px', height: '18px' }} />
+                      Generating preview…
+                    </>
+                  ) : (
+                    'Generate Report Preview'
+                  )}
+                </Button>
 
-              <Button 
-                variant="secondary" 
-                onClick={handleDownloadPDF} 
-                disabled={downloadLoading.pdf || !preview}
-                leftIcon={<Download size={18} />}
-                size="md"
-              >
-                {downloadLoading.pdf ? (
-                  <>
-                    <Loader label="" size="sm" style={{ width: '18px', height: '18px' }} />
-                    Generating PDF…
-                  </>
-                ) : (
-                  'Download PDF Report'
+                <Button
+                  variant="secondary"
+                  onClick={handleDownloadPDF}
+                  disabled={downloadLoading.pdf || !preview}
+                  leftIcon={<Download size={18} />}
+                  size="md"
+                  style={{ flex: '1 1 220px', minWidth: '180px' }}
+                >
+                  {downloadLoading.pdf ? (
+                    <>
+                      <Loader label="" size="sm" style={{ width: '18px', height: '18px' }} />
+                      Generating PDF…
+                    </>
+                  ) : (
+                    'Download PDF'
+                  )}
+                </Button>
+
+                <Button
+                  variant="secondary"
+                  onClick={handleDownloadDOCX}
+                  disabled={downloadLoading.docx || !preview}
+                  leftIcon={<Download size={18} />}
+                  size="md"
+                  style={{ flex: '1 1 220px', minWidth: '180px' }}
+                >
+                  {downloadLoading.docx ? (
+                    <>
+                      <Loader label="" size="sm" style={{ width: '18px', height: '18px' }} />
+                      Generating DOCX…
+                    </>
+                  ) : (
+                    'Download DOCX'
+                  )}
+                </Button>
+
+                {!preview && (
+                  <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    padding: '0 16px',
+                    color: 'var(--muted)',
+                    fontSize: '0.75rem',
+                    fontFamily: '\'DM Mono\', monospace',
+                    background: 'rgba(159,194,226,0.04)',
+                    border: '1px dashed rgba(159,194,226,0.15)',
+                    borderRadius: '10px',
+                    flex: '1 1 160px',
+                    minWidth: '140px'
+                  }}>
+                    <HelpCircle size={16} style={{ marginRight: '6px' }} />
+                    Generate preview first
+                  </div>
                 )}
-              </Button>
-
-              <Button 
-                variant="secondary" 
-                onClick={handleDownloadDOCX} 
-                disabled={downloadLoading.docx || !preview}
-                leftIcon={<Download size={18} />}
-                size="md"
-              >
-                {downloadLoading.docx ? (
-                  <>
-                    <Loader label="" size="sm" style={{ width: '18px', height: '18px' }} />
-                    Generating DOCX…
-                  </>
-                ) : (
-                  'Download DOCX Report'
-                )}
-              </Button>
-
-              {!preview && (
-                <HelpCircle size={18} style={{ color: '#587087', marginLeft: 'auto', cursor: 'help' }} 
-                  title="Generate preview first to enable downloads" />
-              )}
-            </div>
+              </div>
+            </section>
 
             {preview && (
-              <div style={{ 
-                borderTop: '1px solid rgba(159,194,226,0.1)', 
+              <section style={{
+                borderTop: '1px solid rgba(159,194,226,0.1)',
                 paddingTop: '24px',
                 marginTop: '8px'
               }}>
-                <h3 style={{ margin: '0 0 16px', color: '#e8eef6' }}>Report Preview</h3>
-                <div style={{ 
-                  maxHeight: '500px', 
-                  overflow: 'auto', 
-                  background: 'rgba(7,17,30,0.5)', 
-                  border: '1px solid rgba(159,194,226,0.1)', 
-                  borderRadius: '8px',
+                <div style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  marginBottom: '16px',
+                  flexWrap: 'wrap',
+                  gap: '12px'
+                }}>
+                  <h3 style={{ margin: 0, color: '#e8eef6', fontSize: '1.1rem' }}>Report Preview</h3>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setPreviewExpanded(!previewExpanded)}
+                    leftIcon={previewExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                  >
+                    {previewExpanded ? 'Collapse' : 'Expand'}
+                  </Button>
+                </div>
+
+                <div style={{
+                  maxHeight: previewExpanded ? '600px' : '300px',
+                  overflow: 'auto',
+                  background: 'rgba(7,17,30,0.6)',
+                  border: '1px solid rgba(159,194,226,0.1)',
+                  borderRadius: '10px',
                   padding: '16px',
-                  fontSize: '0.8rem',
+                  fontSize: '0.75rem',
                   lineHeight: 1.6,
                   fontFamily: '\'DM Mono\', monospace',
-                  color: '#9fc2e2'
+                  color: '#9fc2e2',
+                  transition: 'max-height 0.3s ease'
                 }}>
-                  <pre style={{ margin: 0, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+                  <pre style={{ margin: 0, whiteSpace: 'pre-wrap', wordBreak: 'break-word', tabSize: 2 }}>
                     {JSON.stringify(preview, null, 2)}
                   </pre>
                 </div>
-              </div>
+
+                <div style={{
+                  marginTop: '12px',
+                  padding: '12px 16px',
+                  background: 'rgba(125,227,255,0.05)',
+                  border: '1px solid rgba(125,227,255,0.1)',
+                  borderRadius: '8px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: '12px',
+                  fontSize: '0.7rem',
+                  color: 'var(--muted)',
+                  fontFamily: '\'DM Mono\', monospace'
+                }}>
+                  <span>Preview generated: {new Date().toLocaleString()}</span>
+                  <span>Elements included: {elements.filter(e => e.status.label === 'Available').length} of 5</span>
+                </div>
+              </section>
             )}
           </>
         )}
