@@ -28,6 +28,35 @@ const BarIndicator = ({ value, max, color = '#7de3ff', bgColor = 'rgba(159,194,2
   );
 };
 
+const CircularProgress = ({ value, max = 100, size = 100, strokeWidth = 8, color, bgColor = 'rgba(159,194,226,0.1)', children }) => {
+  const percentage = max > 0 ? Math.min(Math.max(value, 0) / max, 1) : 0;
+  const radius = (size - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference * (1 - percentage);
+  const center = size / 2;
+
+  return (
+    <div style={{ position: 'relative', width: size, height: size, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
+        <circle cx={center} cy={center} r={radius} fill="none" stroke={bgColor} strokeWidth={strokeWidth} />
+        <circle
+          cx={center}
+          cy={center}
+          r={radius}
+          fill="none"
+          stroke={color}
+          strokeWidth={strokeWidth}
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
+          strokeLinecap="round"
+          style={{ transition: 'stroke-dashoffset 0.8s ease-out' }}
+        />
+      </svg>
+      <div style={{ position: 'absolute' }}>{children}</div>
+    </div>
+  );
+};
+
 const SoilCompositionChart = ({ soilProps }) => {
   const compositionKeys = ['sand', 'silt', 'clay'];
   const composition = compositionKeys
