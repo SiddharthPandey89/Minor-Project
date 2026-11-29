@@ -4,6 +4,31 @@ const ML_SERVICE_URL = (import.meta.env.VITE_ML_SERVICE_URL || 'http://localhost
 const GEOCODING_URL = 'https://geocoding-api.open-meteo.com/v1/search';
 const SEARCH_RESULT_LIMIT = 100;
 
+// Request deduplication cache
+const requestCache = new Map();
+const inFlightRequests = new Map();
+const CACHE_TTL_MS = 30000; // 30 seconds
+
+function getCacheKey(endpoint, body) {
+  return `${endpoint}:${JSON.stringify(body)}`;
+}
+
+function getCachedResponse(key) {
+  const entry = requestCache.get(key);
+  if (entry && Date.now() - entry.timestamp < CACHE_TTL_MS) {
+    return entry.data;
+  }
+  return null;
+}
+
+function setCachedResponse(key, data) {
+  requestCache.set(key, { data, timestamp: Date.now() });
+}
+
+function removeInFlightRequest(key) {
+  inFlightRequests.delete(key);
+}
+
 const readJson = async (response, fallbackMessage = 'The weather analysis request failed.') => {
   let payload;
   try {
@@ -17,6 +42,79 @@ const readJson = async (response, fallbackMessage = 'The weather analysis reques
   }
 
   return payload;
+};
+
+const fetchWithTimeout = async (url, options = {}, timeoutMs = REQUEST_TIMEOUT_MS) => {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  
+  try {
+    const response = await fetch(url, {
+      ...options,
+      signal: controller.signal,
+    });
+    return response;
+  } catch (error) {
+    if (error.name === 'AbortError') {
+      const err = new Error('Request timed out');
+      err.name = 'AbortError';
+      err.timeout = true;
+      throw err;
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeoutId);
+  }
+};
+
+const fetchWithCache = async (url, options = {}, cacheKey = null, skipCache = false) => {
+  if (!skipCache && cacheKey) {
+    const cached = getCachedResponse(cacheKey);
+    if (cached) {
+      console.log(`[CACHE HIT] ${cacheKey}`);
+      return cached;
+    }
+  }
+  
+  // Check for in-flight request
+  if (cacheKey && inFlightRequests.has(cacheKey)) {
+    console.log(`[DEDUP] Waiting for in-flight request: ${cacheKey}`);
+    try {
+      const result = await inFlightRequests.get(cacheKey);
+      return result;
+    } catch (error) {
+      // If the in-flight request failed, remove it and continue with a fresh request
+      console.log(`[DEDUP] In-flight request failed, removing: ${cacheKey}`, error.message);
+      removeInFlightRequest(cacheKey);
+    }
+  }
+  
+  const startTime = performance.now();
+  
+  const promise = fetchWithTimeout(url, options)
+    .then(response => readJson(response))
+    .then(payload => {
+      const elapsed = performance.now() - startTime;
+      console.log(`[API] ${options.method || 'GET'} ${url} - ${elapsed.toFixed(0)}ms`);
+      
+      if (cacheKey && payload?.success !== false) {
+        setCachedResponse(cacheKey, payload);
+      }
+      return payload;
+    })
+    .catch(error => {
+      // Don't cache errors
+      if (cacheKey) {
+        removeInFlightRequest(cacheKey);
+      }
+      throw error;
+    });
+  
+  if (cacheKey) {
+    inFlightRequests.set(cacheKey, promise);
+  }
+  
+  return promise;
 };
 
 const normalizeSearchText = (value = '') => value
@@ -105,36 +203,199 @@ const rankPlaces = (results, query, fallbackUsed = false) => results
   .map(({ _searchRank, _nameDistance, _providerIndex, ...result }) => result);
 
 export async function requestWeatherAnalysis({ regionName, latitude, longitude }) {
-  const response = await fetch(`${API_BASE_URL}/api/analysis`, {
+  const body = { regionName, latitude, longitude };
+  const cacheKey = getCacheKey('/api/analysis', body);
+  const payload = await fetchWithCache(`${API_BASE_URL}/api/analysis`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ regionName, latitude, longitude }),
-  });
-  return readJson(response);
+    body: JSON.stringify(body),
+  }, cacheKey);
+  if (payload?.success !== true) {
+    throw new Error(payload?.message || 'The weather analysis request failed.');
+  }
+  return payload.data;
 }
 
 export async function requestHabitabilityAnalysis({ regionName, latitude, longitude, retryModules = [] }) {
-  const response = await fetch(`${API_BASE_URL}/api/habitability`, {
+  const body = { regionName, latitude, longitude, retryModules };
+  const cacheKey = getCacheKey('/api/habitability', body);
+  const payload = await fetchWithCache(`${API_BASE_URL}/api/habitability`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ regionName, latitude, longitude, retryModules }),
-  });
-  const payload = await readJson(response, 'The habitability analysis request failed.');
-
+    body: JSON.stringify(body),
+  }, cacheKey);
   if (payload?.success !== true) {
     throw new Error(payload?.message || 'The habitability analysis request failed.');
   }
-
   return payload.data;
 }
 
 export async function requestElevationAnalysis({ latitude, longitude }) {
-  const response = await fetch(`${API_BASE_URL}/api/elevation`, {
+  const body = { latitude, longitude };
+  const cacheKey = getCacheKey('/api/elevation', body);
+  const payload = await fetchWithCache(`${API_BASE_URL}/api/elevation`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ latitude, longitude }),
-  });
-  return readJson(response, 'The elevation analysis request failed.');
+    body: JSON.stringify(body),
+  }, cacheKey);
+  if (payload?.success !== true) {
+    throw new Error(payload?.message || 'The elevation analysis request failed.');
+  }
+  return payload.data;
+}
+
+export async function requestSoilAnalysis({ latitude, longitude, retry = false }) {
+  const body = { latitude, longitude, retry };
+  const cacheKey = getCacheKey('/api/soil', body);
+  const payload = await fetchWithCache(`${API_BASE_URL}/api/soil`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify(body),
+  }, cacheKey);
+  if (payload?.success !== true) {
+    throw new Error(payload?.message || 'The soil analysis request failed.');
+  }
+  return payload.data;
+}
+
+export async function requestVegetationAnalysis({ latitude, longitude, retry = false }) {
+  const body = { latitude, longitude, retry };
+  const cacheKey = getCacheKey('/api/vegetation', body);
+  const payload = await fetchWithCache(`${API_BASE_URL}/api/vegetation`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify(body),
+  }, cacheKey);
+  if (payload?.success !== true) {
+    throw new Error(payload?.message || 'The vegetation analysis request failed.');
+  }
+  return payload.data;
+}
+
+export async function requestAirQualityAnalysis({ regionName, latitude, longitude }) {
+  const body = { regionName, latitude, longitude };
+  const cacheKey = getCacheKey('/api/air', body);
+  const payload = await fetchWithCache(`${API_BASE_URL}/api/air`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify(body),
+  }, cacheKey);
+  if (payload?.success !== true) {
+    throw new Error(payload?.message || 'The air quality analysis request failed.');
+  }
+  return payload.data;
+}
+
+export async function requestWaterPrecipitationAnalysis({ latitude, longitude }) {
+  const body = { latitude, longitude };
+  const cacheKey = getCacheKey('/api/water/precipitation', body);
+  const payload = await fetchWithCache(`${API_BASE_URL}/api/water/precipitation`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify(body),
+  }, cacheKey);
+  if (payload?.success !== true) {
+    throw new Error(payload?.message || 'The water precipitation analysis request failed.');
+  }
+  return payload.data;
+}
+
+export async function requestWaterSurfaceWaterAnalysis({ latitude, longitude, area_km2 = 1.0 }) {
+  const body = { latitude, longitude, area_km2 };
+  const cacheKey = getCacheKey('/api/water/surface-water', body);
+  const payload = await fetchWithCache(`${API_BASE_URL}/api/water/surface-water`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify(body),
+  }, cacheKey);
+  if (payload?.success !== true) {
+    throw new Error(payload?.message || 'The surface water analysis request failed.');
+  }
+  return payload.data;
+}
+
+export async function requestWaterBodiesAnalysis({ latitude, longitude, radius_km = 10.0, max_results = 50 }) {
+  const body = { latitude, longitude, radius_km, max_results };
+  const cacheKey = getCacheKey('/api/water/nearby-bodies', body);
+  const payload = await fetchWithCache(`${API_BASE_URL}/api/water/nearby-bodies`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify(body),
+  }, cacheKey);
+  if (payload?.success !== true) {
+    throw new Error(payload?.message || 'The water bodies analysis request failed.');
+  }
+  return payload.data;
+}
+
+export async function requestFireActiveAnalysis({ regionName, latitude, longitude, days = 1, area_km2 = 100 }) {
+  const body = { regionName, latitude, longitude, days, area_km2 };
+  const cacheKey = getCacheKey('/api/fire/active', body);
+  const payload = await fetchWithCache(`${API_BASE_URL}/api/fire/active`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify(body),
+  }, cacheKey);
+  if (payload?.success !== true) {
+    throw new Error(payload?.message || 'The active fire analysis request failed.');
+  }
+  return payload.data;
+}
+
+export async function requestFireRiskAnalysis({ regionName, latitude, longitude, weather, airQuality, vegetation, historicalFires }) {
+  const body = { regionName, latitude, longitude, weather, airQuality, vegetation, historicalFires };
+  const cacheKey = getCacheKey('/api/fire/risk', body);
+  const payload = await fetchWithCache(`${API_BASE_URL}/api/fire/risk`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify(body),
+  }, cacheKey);
+  if (payload?.success !== true) {
+    throw new Error(payload?.message || 'The fire risk analysis request failed.');
+  }
+  return payload.data;
+}
+
+export async function requestFireHistoryAnalysis({ regionName, latitude, longitude, days = 365, area_km2 = 5000 }) {
+  const body = { regionName, latitude, longitude, days, area_km2 };
+  const cacheKey = getCacheKey('/api/fire/history', body);
+  const payload = await fetchWithCache(`${API_BASE_URL}/api/fire/history`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify(body),
+  }, cacheKey);
+  if (payload?.success !== true) {
+    throw new Error(payload?.message || 'The fire history analysis request failed.');
+  }
+  return payload.data;
+}
+
+export async function requestFireBurnedAreaAnalysis({ regionName, latitude, longitude }) {
+  const body = { regionName, latitude, longitude };
+  const cacheKey = getCacheKey('/api/fire/burned-area', body);
+  const payload = await fetchWithCache(`${API_BASE_URL}/api/fire/burned-area`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify(body),
+  }, cacheKey);
+  if (payload?.success !== true) {
+    throw new Error(payload?.message || 'The burned area analysis request failed.');
+  }
+  return payload.data;
+}
+
+export async function requestFireWeatherAnalysis({ regionName, latitude, longitude, weather }) {
+  const body = { regionName, latitude, longitude, weather };
+  const cacheKey = getCacheKey('/api/fire/weather', body);
+  const payload = await fetchWithCache(`${API_BASE_URL}/api/fire/weather`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify(body),
+  }, cacheKey);
+  if (payload?.success !== true) {
+    throw new Error(payload?.message || 'The fire weather analysis request failed.');
+  }
+  return payload.data;
 }
 
 export async function searchPlaces(name, { signal, countryCode } = {}) {

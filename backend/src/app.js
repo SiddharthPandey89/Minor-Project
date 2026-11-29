@@ -4,12 +4,18 @@ import config from './config/env.js';
 import regionsRouter from './routes/region.routes.js';
 import analysisRouter from './routes/analysis.routes.js';
 import habitabilityRouter from './routes/habitability.routes.js';
+import soilRouter from './routes/soil.routes.js';
+import vegetationRouter from './routes/vegetation.routes.js';
 import aiRouter from './routes/ai.routes.js';
 import elevationRouter from './routes/elevation.routes.js';
 import anomaliesRouter from './routes/anomalies.routes.js';
 import satelliteRouter from './routes/satellite.routes.js';
 import riskRouter from './routes/risk.routes.js';
 import landcoverRouter from './routes/landcover.routes.js';
+import airRouter from './routes/air.routes.js';
+import waterRouter from './routes/water.routes.js';
+import fireRouter from './routes/fire.routes.js';
+import reportRouter from './routes/report.routes.js';
 
 const app = express();
 
@@ -58,7 +64,7 @@ app.use((req, res, next) => {
   next();
 });
 
-app.use(express.json());
+app.use(express.json({ limit: '2mb' }));
 
 app.get('/api/health', (req, res) => {
   res.json({
@@ -71,11 +77,17 @@ app.get('/api/health', (req, res) => {
 app.use('/api/regions', regionsRouter);
 app.use('/api/analysis', analysisRouter);
 app.use('/api/habitability', habitabilityRouter);
+app.use('/api/soil', soilRouter);
+app.use('/api/vegetation', vegetationRouter);
 app.use('/api/ai', aiRouter);
 app.use('/api/elevation', elevationRouter);
 app.use('/api/anomalies', anomaliesRouter);
 app.use('/api/satellite', satelliteRouter);
 app.use('/api/risk', riskRouter);
 app.use('/api/landcover', landcoverRouter);
+app.use('/api/air', airRouter);
+app.use('/api/water', waterRouter);
+app.use('/api/fire', fireRouter);
+app.use('/api/report', reportRouter);
 
 export default app;

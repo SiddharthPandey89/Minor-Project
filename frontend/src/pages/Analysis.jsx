@@ -6,7 +6,7 @@ const Analysis = () => (
     <main className="page-container">
       <section className="page-intro">
         <div>
-          <p className="eyebrow">TERRAXX / ANALYSIS</p>
+          <p className="eyebrow">PANCHTATVA / ANALYSIS</p>
           <h1>Analysis workspace</h1>
           <p className="intro-copy">Detailed analysis workflows are being prepared. Use the Dashboard for live weather and habitability analysis.</p>
         </div>

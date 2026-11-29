@@ -1,33 +1,59 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-
-const NAV_ITEMS = [
-  { to: '/', label: 'Home' },
-  { to: '/dashboard', label: 'Dashboard' },
-  { to: '/explore', label: 'Explore' },
-  { to: '/analysis', label: 'Analysis' },
-  { to: '/history', label: 'History' },
-  { to: '/ndvi', label: 'NDVI Monitoring' },
-  { to: '/risk', label: 'Risk Assessment' },
-  { to: '/landcover', label: 'Land Cover' },
-  { to: '/reports', label: 'Reports' },
-  { to: '/about', label: 'About' },
-];
+import { useAppStore } from '../../app/store.jsx';
+import { getTranslation } from '../../utils/i18n.js';
 
 const Header = ({ brand = 'EARTH GEOINTELLIGENCE', language = 'en' }) => {
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const { state, dispatch } = useAppStore();
+  const currentLanguage = state.ui?.language || language;
+  const mobileOpen = state.ui?.sidebarOpen || false;
   const location = useLocation();
 
-  const toggleMobile = () => setMobileOpen((previous) => !previous);
-  const closeMobile = () => setMobileOpen(false);
+  const toggleMobile = () => dispatch({ type: 'SET_UI', payload: { sidebarOpen: !mobileOpen } });
+  const closeMobile = () => dispatch({ type: 'SET_UI', payload: { sidebarOpen: false } });
+
+  const handleLanguageChange = (event) => {
+    dispatch({ type: 'SET_UI', payload: { language: event.target.value } });
+  };
+
+  const NAV_ITEMS = [
+    { to: '/', label: getTranslation('nav.home', currentLanguage) },
+    { to: '/dashboard', label: getTranslation('nav.dashboard', currentLanguage) },
+    { to: '/explore', label: getTranslation('nav.explore', currentLanguage) },
+    { to: '/analysis', label: getTranslation('nav.analysis', currentLanguage) },
+    { to: '/history', label: getTranslation('nav.history', currentLanguage) },
+    { to: '/compare', label: getTranslation('nav.compare', currentLanguage) },
+    { to: '/ndvi', label: getTranslation('nav.ndvi', currentLanguage) },
+    { to: '/risk', label: getTranslation('nav.risk', currentLanguage) },
+    { to: '/reports', label: getTranslation('nav.reports', currentLanguage) },
+    { to: '/about', label: getTranslation('nav.about', currentLanguage) },
+  ];
+
+  const brandLabel = getTranslation('header.brand', currentLanguage);
+  const tagline = getTranslation('header.tagline', currentLanguage);
+  const languageLabel = getTranslation('header.language', currentLanguage);
+  const statusText = getTranslation('header.status', currentLanguage);
 
   return (
     <header className="topbar" role="banner">
-      <Link to="/" className="brand" aria-label="Earth GeoIntelligence home">
-        <span className="brand__mark"><span /></span>
-        <span>
-          <strong>{brand}</strong>
-          <em>TERRAXX</em>
+      <Link to="/" className="brand" aria-label={getTranslation('header.brand', currentLanguage) + ' home'}>
+        <img 
+          src="/assets/panchtatva-logo.png" 
+          alt={brandLabel} 
+          className="brand__logo"
+          width="64"
+          height="64"
+          style={{
+            display: 'block',
+            width: '64px',
+            height: '64px',
+            borderRadius: '12px',
+            filter: 'drop-shadow(0 4px 8px rgba(255,107,107,0.4))'
+          }}
+        />
+        <span className="brand__text">
+          <strong>{brandLabel}</strong>
+          <em>{tagline}</em>
         </span>
       </Link>
 
@@ -35,7 +61,7 @@ const Header = ({ brand = 'EARTH GEOINTELLIGENCE', language = 'en' }) => {
         <button
           type="button"
           className="topbar__toggle"
-          aria-label="Toggle navigation"
+          aria-label={getTranslation('common.close', currentLanguage)}
           aria-expanded={mobileOpen}
           onClick={toggleMobile}
         >
@@ -63,15 +89,15 @@ const Header = ({ brand = 'EARTH GEOINTELLIGENCE', language = 'en' }) => {
 
       <div className="topbar__actions">
         <label className="language-picker" htmlFor="language-select">
-          {language === 'hi' ? 'भाषा' : 'Language'}
-          <select id="language-select" defaultValue={language}>
+          {languageLabel}
+          <select id="language-select" value={currentLanguage} onChange={handleLanguageChange}>
             <option value="en">English</option>
             <option value="hi">हिन्दी</option>
           </select>
         </label>
         <div className="topbar__status">
           <span className="status-dot" />{' '}
-          {language === 'hi' ? 'लाइव विश्लेषण कार्यक्षेत्र' : 'Live analysis workspace'}
+          {statusText}
         </div>
       </div>
     </header>

@@ -30,15 +30,6 @@ const getIndicatorEntries = (container) => {
   return Object.entries(container).filter(([, indicator]) => isPlainObject(indicator));
 };
 
-const isTemporaryFailure = (indicator) => {
-  const reason = typeof indicator?.reason === 'string' ? indicator.reason.toLowerCase() : '';
-  return (
-    indicator?.failureType === 'temporary_service_failure'
-    || indicator?.transient === true
-    || /temporar|timed out|timeout|try again|unreachable|connect|upstream|transient/.test(reason)
-  );
-};
-
 const summarizeValue = (indicator) => {
   if (!isPlainObject(indicator)) return '—';
   if (indicator.status !== 'available') return formatStatus(indicator.status);
@@ -84,16 +75,12 @@ export default function HabitabilityPanel({
   const factors = isPlainObject(assessment?.factors) ? assessment.factors : null;
   const region = isPlainObject(habitability?.region) ? habitability.region : null;
   const availableEntries = getIndicatorEntries(habitability?.availableIndicators);
-  const unavailableEntries = getIndicatorEntries(habitability?.unavailableIndicators);
   const sources = toArray(habitability?.sources).filter(isPlainObject);
   const limitations = toArray(habitability?.limitations).filter((item) => typeof item === 'string' && item.trim());
-  const riskIndicators = toArray(habitability?.riskIndicators).filter((item) => isPlainObject(item) || typeof item === 'string');
   const hasData = Boolean(habitability);
   const score = assessment?.score;
   const hasNumericScore = typeof score === 'number' && Number.isFinite(score);
   const status = assessment?.status || (hasData ? 'unknown' : null);
-  const temporaryFailures = unavailableEntries.filter(([, indicator]) => isTemporaryFailure(indicator));
-  const dataGaps = unavailableEntries.filter(([, indicator]) => !isTemporaryFailure(indicator));
 
   const weather = habitability?.availableIndicators?.weather;
   const soil = habitability?.availableIndicators?.soilQuality;
@@ -167,7 +154,7 @@ export default function HabitabilityPanel({
                 </div>
                 <div>
                   <span className="provenance__label">INDICATOR COVERAGE</span>
-                  <strong>{availableEntries.length} available · {unavailableEntries.length} unavailable</strong>
+                  <strong>{availableEntries.length} available</strong>
                 </div>
               </div>
               <SuitabilityScore assessment={assessment} />
@@ -178,21 +165,6 @@ export default function HabitabilityPanel({
                 <p className="method-note">No numerical habitability score is provided by the current evidence/model output. Values shown below are real retrieved indicators only.</p>
               )}
             </div>
-
-            {temporaryFailures.length > 0 && (
-              <div className="dashboard-alert-stack" style={{ marginTop: 12 }}>
-                {temporaryFailures.map(([key, indicator]) => (
-                  <ErrorMessage
-                    key={key}
-                    variant="warning"
-                    title={`${formatLabel(key)} temporarily unavailable`}
-                    message={indicator.reason || 'The upstream service did not respond in time. This may succeed on retry.'}
-                    onRetry={onRetry}
-                    retryLabel="Retry analysis"
-                  />
-                ))}
-              </div>
-            )}
 
             {availableEntries.length > 0 && (
               <FactorSection eyebrow="AVAILABLE EVIDENCE" title="Environmental factors and indicator values">
@@ -283,60 +255,6 @@ export default function HabitabilityPanel({
                 <FactorBreakdown factors={factors} />
               </FactorSection>
             )}
-
-            <div className="habitability-detail-grid">
-              <div className="habitability-block panel">
-                <p className="eyebrow">DATA GAPS</p>
-                <h3>Unavailable indicators and reasons</h3>
-                {unavailableEntries.length === 0 ? (
-                  <p className="method-note">No unavailable indicators reported by the service for this response.</p>
-                ) : (
-                  <div className="indicator-list">
-                    {unavailableEntries.map(([key, indicator]) => (
-                      <div key={key} className="indicator-list__item">
-                        <div>
-                          <strong>{formatLabel(key)}</strong>
-                          <span>{isTemporaryFailure(indicator) ? 'temporary service failure' : formatStatus(indicator.status)}</span>
-                        </div>
-                        <p>{indicator.reason || 'No reason provided by the service.'}</p>
-                        {indicator.failureType && <p><small>Failure type: {formatLabel(indicator.failureType)}</small></p>}
-                        {indicator.upstreamStatus && <p><small>Upstream status: {indicator.upstreamStatus}</small></p>}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <div className="habitability-block panel">
-                <p className="eyebrow">RISK & CONTEXT</p>
-                <h3>Risk indicators and environmental factors</h3>
-                {riskIndicators.length > 0 ? (
-                  <ul className="limitations-list">
-                    {riskIndicators.map((item, index) => (
-                      <li key={typeof item === 'string' ? item : item.id || item.name || index}>
-                        {typeof item === 'string'
-                          ? item
-                          : [item.name || item.label || item.indicator, item.level || item.severity || item.status, item.reason || item.description].filter(Boolean).join(' — ')}
-                      </li>
-                    ))}
-                  </ul>
-                ) : dataGaps.length > 0 || temporaryFailures.length > 0 ? (
-                  <ul className="limitations-list">
-                    {temporaryFailures.map(([key, indicator]) => (
-                      <li key={`temp-${key}`}>{formatLabel(key)}: temporary service issue — {indicator.reason || 'retry may help'}.</li>
-                    ))}
-                    {dataGaps.map(([key, indicator]) => (
-                      <li key={`gap-${key}`}>{formatLabel(key)}: data unavailable — {indicator.reason || 'not provided'}.</li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="method-note">No explicit risk indicators were provided by the habitability service. Review available evidence, data gaps, and limitations before interpretation.</p>
-                )}
-                <p className="method-note" style={{ marginTop: 12 }}>
-                  Risk presentation is limited to real service data and reported gaps/failures; no synthetic risk scores are generated.
-                </p>
-              </div>
-            </div>
 
             <FactorSection eyebrow="PROVENANCE" title="Data sources and limitations">
               {sources.length === 0 && limitations.length === 0 ? (

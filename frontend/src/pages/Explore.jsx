@@ -116,7 +116,7 @@ export default function Explore() {
       <main className="page-container">
         <section className="page-intro">
           <div>
-            <p className="eyebrow">TERRAXX / EXPLORE</p>
+            <p className="eyebrow">PANCHTATVA / EXPLORE</p>
             <h1>Explore saved regions</h1>
             <p className="intro-copy">
               Browse regions stored in the GeoIntelligence database and inspect their boundaries before running live analysis in the Dashboard.

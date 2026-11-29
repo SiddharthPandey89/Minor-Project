@@ -9,6 +9,8 @@ import AnomalyChart from '../components/charts/AnomalyChart.jsx';
 import AnomalyPanel from '../components/analysis/AnomalyPanel.jsx';
 import { downloadCsv, downloadGeoJson, downloadPdf, safe } from '../utils/export.js';
 import { API_BASE_URL } from '../utils/constants.js';
+import { useAppStore } from '../app/store.jsx';
+import { getTranslation } from '../utils/i18n.js';
 
 const inputStyle = {
   width: '100%',
@@ -27,6 +29,9 @@ const inputStyle = {
 };
 
 const History = () => {
+  const { state } = useAppStore();
+  const currentLanguage = state.ui?.language || 'en';
+  const t = (key) => getTranslation(key, currentLanguage);
   const [lat, setLat] = useState('23.2599');
   const [lon, setLon] = useState('77.4126');
   const [startDate, setStartDate] = useState('2024-01-01');

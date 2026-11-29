@@ -465,9 +465,6 @@ const getHabitabilityAnalysis = async ({ regionName, latitude, longitude, retryM
           failureType: 'temporary_service_failure',
           upstreamStatus: 429,
         }),
-        waterAvailability: unavailableIndicator('No verified surface-water or hydrology dataset is configured for this service.', { failureType: 'not_configured' }),
-        airQuality: unavailableIndicator('No verified air-quality dataset is configured for this service.', { failureType: 'not_configured' }),
-        landCover: unavailableIndicator('No verified land-cover dataset is configured for this service.', { failureType: 'not_configured' }),
       },
       sources: [],
       limitations: [
@@ -488,11 +485,7 @@ const getHabitabilityAnalysis = async ({ regionName, latitude, longitude, retryM
     },
   };
 
-  const unavailableIndicators = {
-    waterAvailability: unavailableIndicator('No verified surface-water or hydrology dataset is configured for this service.', { failureType: 'not_configured' }),
-    airQuality: unavailableIndicator('No verified air-quality dataset is configured for this service.', { failureType: 'not_configured' }),
-    landCover: unavailableIndicator('No verified land-cover dataset is configured for this service.', { failureType: 'not_configured' }),
-  };
+  const unavailableIndicators = {};
 
   const sources = [
     {
@@ -612,6 +605,7 @@ const getHabitabilityAnalysis = async ({ regionName, latitude, longitude, retryM
       region_name: regionName.trim(),
       indicators: indicatorEvidence,
       factors: directFactors,
+      earth_mode: true,
     }, { serviceName: 'Habitability ML service', timeoutMs: ML_HABITABILITY_TIMEOUT_MS });
 
     if (mlPayload && mlPayload.success === true) {
@@ -682,5 +676,5 @@ const getHabitabilityAnalysis = async ({ regionName, latitude, longitude, retryM
   };
 };
 
-export { getHabitabilityAnalysis };
+export { getHabitabilityAnalysis, buildSoilIndicator, buildVegetationIndicator };
 export default getHabitabilityAnalysis;

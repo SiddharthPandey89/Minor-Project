@@ -1,14 +1,15 @@
-import express from 'express';
+import { Router } from 'express';
 import config from '../config/env.js';
+import { sendError, sendSuccess } from '../utils/response.js';
 
-const router = express.Router();
+const router = Router();
 const ML_SERVICE_URL = String(config.ML_SERVICE_URL || 'http://localhost:8000').replace(/\/$/, '');
 
 router.post('/', async (req, res) => {
   const body = req.body;
 
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
-    res.status(400).json({ success: false, message: 'A valid JSON request body is required.' });
+    sendError(res, 'A valid JSON request body is required.', 400);
     return;
   }
 
@@ -21,13 +22,37 @@ router.post('/', async (req, res) => {
 
     const payload = await response.json().catch(() => null);
     if (!response.ok) {
-      res.status(response.status).json(payload || { success: false, message: 'Elevation analysis failed.' });
+      sendError(res, payload?.message || 'Elevation analysis failed.', response.status);
       return;
     }
-    res.status(200).json(payload);
+
+    // ML service returns { success: true, ...dataFields }
+    // Extract data fields, transform snake_case to camelCase, wrap in standard success response
+    const { success, ...mlData } = payload;
+    if (success !== true) {
+      sendError(res, payload?.message || 'Elevation analysis returned unsuccessful status.');
+      return;
+    }
+
+    // Transform field names to match frontend expectations
+    const data = {
+      latitude: mlData.latitude,
+      longitude: mlData.longitude,
+      elevation_m: mlData.elevation_m,
+      elevation_ft: mlData.elevation_ft,
+      terrain_category: mlData.terrain_category,
+      data_available: mlData.data_available,
+      data_source: mlData.data_source,
+      source: mlData.source_url,
+      retrievedAt: mlData.retrieved_at,
+      unavailable_reason: mlData.unavailable_reason,
+      method: mlData.method,
+    };
+
+    sendSuccess(res, data);
   } catch (error) {
     console.error('Elevation proxy failed:', error.message);
-    res.status(502).json({ success: false, message: 'Unable to reach elevation service.' });
+    sendError(res, 'Unable to reach elevation service.', 502);
   }
 });
 

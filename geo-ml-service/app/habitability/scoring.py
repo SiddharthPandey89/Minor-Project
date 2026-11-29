@@ -49,8 +49,17 @@ FACTOR_WEIGHTS: dict[str, float] = {
     "terrain": 0.20,
     "risk": 0.20,
 }
+
+# Earth-mode weights (water is not required for land-based assessment)
+EARTH_FACTOR_WEIGHTS: dict[str, float] = {
+    "temperature": 0.40,
+    "terrain": 0.35,
+    "risk": 0.25,
+}
 ESSENTIAL_FACTORS: tuple[str, ...] = ("temperature", "water")
+EARTH_ESSENTIAL_FACTORS: tuple[str, ...] = ("temperature",)
 MIN_COVERAGE = 0.7  # essentials alone (0.6) are not enough; one more factor is
+EARTH_MIN_COVERAGE = 0.6
 MIN_FACTOR_COMPLETENESS = 0.5
 LIMITING_CAP_MARGIN = 30.0
 MIN_ANNUAL_PERIOD_DAYS = 330  # shorter periods are not annual climatology
@@ -336,20 +345,27 @@ class HabitabilityAssessment:
 
 
 def combine_factors(
-    factors: Mapping[str, FactorResult], extra_limitations: Iterable[str] = ()
+    factors: Mapping[str, FactorResult],
+    extra_limitations: Iterable[str] = (),
+    *,
+    earth_mode: bool = False,
 ) -> HabitabilityAssessment:
     """Combine factor results into one assessment (pure; evaluates nothing itself)."""
-    unknown = set(factors) - set(FACTOR_WEIGHTS)
+    weights = EARTH_FACTOR_WEIGHTS if earth_mode else FACTOR_WEIGHTS
+    essential = EARTH_ESSENTIAL_FACTORS if earth_mode else ESSENTIAL_FACTORS
+    min_coverage = EARTH_MIN_COVERAGE if earth_mode else MIN_COVERAGE
+    
+    unknown = set(factors) - set(weights)
     if unknown:
         raise ValueError(f"Unknown factor(s): {', '.join(sorted(unknown))}")
 
     ordered: dict[str, FactorResult] = {
         name: factors.get(name) or unavailable_factor(name, "Factor was not evaluated.")
-        for name in FACTOR_WEIGHTS
+        for name in weights
     }
     available = {n: f for n, f in ordered.items() if f.status == "available"}
     unavailable = tuple(n for n in ordered if n not in available)
-    coverage = sum(FACTOR_WEIGHTS[n] for n in available)
+    coverage = sum(weights[n] for n in available)
 
     limitations = [MODEL_LIMITATION]
     for name in unavailable:
@@ -359,12 +375,12 @@ def combine_factors(
     limitations.extend(extra_limitations)
 
     reasons: list[str] = []
-    for name in ESSENTIAL_FACTORS:
+    for name in essential:
         if name not in available:
             reasons.append(f"Essential factor '{name}' is unavailable: {ordered[name].reason}")
-    if coverage < MIN_COVERAGE:
+    if coverage < min_coverage:
         reasons.append(
-            f"Weighted factor coverage {coverage:.0%} is below the required {MIN_COVERAGE:.0%}."
+            f"Weighted factor coverage {coverage:.0%} is below the required {min_coverage:.0%}."
         )
 
     if reasons:
@@ -384,14 +400,14 @@ def combine_factors(
         )
 
     weight_sum = coverage
-    base = sum(FACTOR_WEIGHTS[n] * f.score for n, f in available.items()) / weight_sum  # type: ignore[operator]
+    base = sum(weights[n] * f.score for n, f in available.items()) / weight_sum  # type: ignore[operator]
     limiting_factor = min(available, key=lambda n: available[n].score)  # type: ignore[arg-type,return-value]
     cap = available[limiting_factor].score + LIMITING_CAP_MARGIN  # type: ignore[operator]
     cap_applied = base > cap
     score = clamp(min(base, cap))
 
-    confidence = sum(FACTOR_WEIGHTS[n] * f.confidence for n, f in available.items()) / sum(
-        FACTOR_WEIGHTS.values()
+    confidence = sum(weights[n] * f.confidence for n, f in available.items()) / sum(
+        weights.values()
     )
     if cap_applied:
         limitations.append(
@@ -416,7 +432,7 @@ def combine_factors(
 
 
 def assess_habitability(
-    inputs: HabitabilityInputs, extra_limitations: Iterable[str] = ()
+    inputs: HabitabilityInputs, extra_limitations: Iterable[str] = (), *, earth_mode: bool = False
 ) -> HabitabilityAssessment:
     """Evaluate every factor from ``inputs`` and combine them."""
     # Deferred imports: factor modules import this module, so importing them at
@@ -432,7 +448,7 @@ def assess_habitability(
         "terrain": evaluate_terrain(inputs.terrain),
         "risk": evaluate_risk(inputs.risk),
     }
-    return combine_factors(factors, extra_limitations)
+    return combine_factors(factors, extra_limitations, earth_mode=earth_mode)
 
 
 # --------------------------------------------------------------------------- #

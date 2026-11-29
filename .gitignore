@@ -13,3 +13,45 @@ models/checkpoints/*
 *.log
 .DS_Store
 !.env.example
+
+# Build outputs
+frontend/dist/
+backend/dist/
+geo-ml-service/dist/
+
+# Test files
+test-*.json
+test-*.js
+test-*.py
+test-*.ps1
+test_*.json
+test_*.js
+test_*.py
+test_*.ps1
+test*.ps1
+
+# Development reports
+*_REPORT.md
+*_REPORT_*.md
+FIRE_*.md
+WATER_*.md
+TERRAXX_*.md
+SKY_*.md
+AIR_*.md
+PANCHTATVA_*.md
+REPORTS_*.md
+
+# Old branding
+frontend/public/assets/terraxx-logo.svg
+frontend/src/assets/terraxx-logo.svg
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+Thumbs.db
+ehthumbs.db
+Desktop.ini

@@ -5,10 +5,15 @@ import Card from '../components/common/Card.jsx';
 import Button from '../components/common/Button.jsx';
 import Loader from '../components/common/Loader.jsx';
 import { downloadCsv, downloadGeoJson, downloadPdf } from '../utils/export.js';
+import { useAppStore } from '../app/store.jsx';
+import { getTranslation } from '../utils/i18n.js';
 
 const MAX_LOCATIONS = 3;
 
 const Compare = () => {
+  const { state } = useAppStore();
+  const currentLanguage = state.ui?.language || 'en';
+  const t = (key) => getTranslation(key, currentLanguage);
   const [query, setQuery] = useState('');
   const [suggestions, setSuggestions] = useState([]);
   const [searching, setSearching] = useState(false);
@@ -80,9 +85,9 @@ const Compare = () => {
     <div className="dashboard">
       <div className="intro-row">
         <div>
-          <p className="eyebrow">COMPARE LOCATIONS</p>
-          <h1>Multi-location <span>comparison</span></h1>
-          <p className="intro-copy">Compare up to 3 locations side by side using real environmental data.</p>
+          <p className="eyebrow">{t('compare.title').toUpperCase()}</p>
+          <h1>{t('compare.title')}</h1>
+          <p className="intro-copy">{t('compare.subtitle')}</p>
         </div>
       </div>
 
@@ -92,7 +97,7 @@ const Compare = () => {
             <input
               value={query}
               onChange={(e) => { setQuery(e.target.value); search(e.target.value); }}
-              placeholder="Search location..."
+              placeholder={t('compare.searchLocation')}
               style={{ flex: 1, minWidth: '200px', padding: '8px', background: '#081523', border: '1px solid var(--line)', color: '#e9f2fb', borderRadius: '6px' }}
             />
             <button
@@ -112,7 +117,7 @@ const Compare = () => {
                 transition: 'background 0.15s ease',
               }}
             >
-              Clear all
+              {t('compare.clearAll')}
             </button>
             <button
               onClick={runCompare}
@@ -134,7 +139,7 @@ const Compare = () => {
                 boxShadow: '0 0 12px rgba(125, 227, 255, 0.25)',
               }}
             >
-              Compare
+              {t('compare.compare')}
             </button>
           </div>
           {searching && <Loader size="sm" />}
@@ -158,7 +163,7 @@ const Compare = () => {
         </Card.Body>
       </Card>
 
-      {locations.length === 0 && <div style={{ textAlign: 'center', padding: '40px', color: 'var(--muted)' }}>Select up to 3 locations to compare.</div>}
+      {locations.length === 0 && <div style={{ textAlign: 'center', padding: '40px', color: 'var(--muted)' }}>{t('compare.selectLocations')}</div>}
 
       <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.max(1, locations.length)}, 1fr)`, gap: '16px' }}>
         {locations.map((loc, idx) => {
@@ -175,37 +180,37 @@ const Compare = () => {
                 {r && (
                   <>
                     <div style={{ marginBottom: '12px' }}>
-                      <p className="eyebrow">WEATHER</p>
-                      <p>Temp: {w?.analysis?.current?.temperature ?? 'N/A'}°C</p>
-                      <p>Max: {w?.analysis?.daily?.maximumTemperature ?? 'N/A'}°C</p>
-                      <p>Min: {w?.analysis?.daily?.minimumTemperature ?? 'N/A'}°C</p>
-                      <p>Humidity: {w?.analysis?.current?.relativeHumidity ?? 'N/A'}%</p>
-                      <p>Precip: {w?.analysis?.current?.precipitation ?? 'N/A'} mm</p>
-                      <p>Wind: {w?.analysis?.current?.windSpeed ?? 'N/A'} km/h</p>
+                      <p className="eyebrow">{t('compare.weather')}</p>
+                      <p>{t('compare.temperature')}: {w?.analysis?.current?.temperature ?? 'N/A'}°C</p>
+                      <p>{t('compare.max')}: {w?.analysis?.daily?.maximumTemperature ?? 'N/A'}°C</p>
+                      <p>{t('compare.min')}: {w?.analysis?.daily?.minimumTemperature ?? 'N/A'}°C</p>
+                      <p>{t('compare.humidity')}: {w?.analysis?.current?.relativeHumidity ?? 'N/A'}%</p>
+                      <p>{t('compare.precip')}: {w?.analysis?.current?.precipitation ?? 'N/A'} mm</p>
+                      <p>{t('compare.wind')}: {w?.analysis?.current?.windSpeed ?? 'N/A'} km/h</p>
                     </div>
                     <div style={{ marginBottom: '12px' }}>
-                      <p className="eyebrow">HABITABILITY</p>
-                      <p>Score: {h?.assessment?.score ?? 'N/A'}</p>
-                      <p>Class: {h?.assessment?.category ?? 'N/A'}</p>
+                      <p className="eyebrow">{t('compare.habitability')}</p>
+                      <p>{t('compare.score')}: {h?.assessment?.score ?? 'N/A'}</p>
+                      <p>{t('compare.class')}: {h?.assessment?.category ?? 'N/A'}</p>
                     </div>
                     <div style={{ marginBottom: '12px' }}>
-                      <p className="eyebrow">VEGETATION</p>
-                      <p>NDVI: {h?.availableIndicators?.vegetation?.data?.ndvi?.mean ?? 'N/A'} (mean)</p>
-                      <p>Median: {h?.availableIndicators?.vegetation?.data?.ndvi?.median ?? 'N/A'}</p>
-                      <p>Min/Max: {h?.availableIndicators?.vegetation?.data?.ndvi?.minimum ?? 'N/A'} / {h?.availableIndicators?.vegetation?.data?.ndvi?.maximum ?? 'N/A'}</p>
-                      <p>Date: {h?.availableIndicators?.vegetation?.data?.observationDate ?? 'N/A'}</p>
+                      <p className="eyebrow">{t('compare.vegetation')}</p>
+                      <p>{t('compare.ndviMean')}: {h?.availableIndicators?.vegetation?.data?.ndvi?.mean ?? 'N/A'} (mean)</p>
+                      <p>{t('compare.median')}: {h?.availableIndicators?.vegetation?.data?.ndvi?.median ?? 'N/A'}</p>
+                      <p>{t('compare.minMax')}: {h?.availableIndicators?.vegetation?.data?.ndvi?.minimum ?? 'N/A'} / {h?.availableIndicators?.vegetation?.data?.ndvi?.maximum ?? 'N/A'}</p>
+                      <p>{t('compare.date')}: {h?.availableIndicators?.vegetation?.data?.observationDate ?? 'N/A'}</p>
                     </div>
                     <div style={{ marginBottom: '12px' }}>
-                      <p className="eyebrow">SOIL</p>
-                      <p>Class: {h?.availableIndicators?.soilQuality?.data?.classification ?? 'N/A'}</p>
-                      <p>pH: {h?.availableIndicators?.soilQuality?.data?.properties?.phh2o?.value ?? 'N/A'}</p>
-                      <p>SOC: {h?.availableIndicators?.soilQuality?.data?.properties?.soc?.value ?? 'N/A'} g/kg</p>
-                      <p>Clay: {h?.availableIndicators?.soilQuality?.data?.properties?.clay?.value ?? 'N/A'}%</p>
-                      <p>Sand: {h?.availableIndicators?.soilQuality?.data?.properties?.sand?.value ?? 'N/A'}%</p>
+                      <p className="eyebrow">{t('compare.soil')}</p>
+                      <p>{t('compare.soilClass')}: {h?.availableIndicators?.soilQuality?.data?.classification ?? 'N/A'}</p>
+                      <p>{t('compare.ph')}: {h?.availableIndicators?.soilQuality?.data?.properties?.phh2o?.value ?? 'N/A'}</p>
+                      <p>{t('compare.soc')}: {h?.availableIndicators?.soilQuality?.data?.properties?.soc?.value ?? 'N/A'} g/kg</p>
+                      <p>{t('compare.clay')}: {h?.availableIndicators?.soilQuality?.data?.properties?.clay?.value ?? 'N/A'}%</p>
+                      <p>{t('compare.sand')}: {h?.availableIndicators?.soilQuality?.data?.properties?.sand?.value ?? 'N/A'}%</p>
                     </div>
                     <div style={{ marginBottom: '12px' }}>
-                      <p className="eyebrow">ELEVATION</p>
-                      <p>{e?.elevation_m ?? 'N/A'} m</p>
+                      <p className="eyebrow">{t('compare.elevation')}</p>
+                      <p>{e?.elevation_m ?? 'N/A'} {t('compare.elevationM')}</p>
                     </div>
                   </>
                 )}
@@ -226,7 +231,7 @@ const Compare = () => {
               rows.push([loc.name, loc.latitude, loc.longitude, w?.current?.temperature ?? '', w?.current?.relativeHumidity ?? '', w?.current?.precipitation ?? '', w?.current?.windSpeed ?? '', h?.assessment?.score ?? '', h?.availableIndicators?.vegetation?.data?.ndvi?.mean ?? '', e?.elevation_m ?? '']);
             });
             downloadCsv('compare.csv', rows);
-          }} style={{ background: 'linear-gradient(135deg, var(--cyan,#7de3ff), #3b82f6)', color: '#07111e', border: 'none', padding: '8px 16px', borderRadius: '6px', cursor: 'pointer', fontWeight: 600, fontSize: '0.72rem' }}>Download CSV</button>
+          }} style={{ background: 'linear-gradient(135deg, var(--cyan,#7de3ff), #3b82f6)', color: '#07111e', border: 'none', padding: '8px 16px', borderRadius: '6px', cursor: 'pointer', fontWeight: 600, fontSize: '0.72rem' }}>{t('common.csv')}</button>
           <button onClick={() => {
             const features = locations.map((loc, idx) => {
               const r = results[idx];
@@ -236,7 +241,7 @@ const Compare = () => {
               return { type: 'Feature', geometry: { type: 'Point', coordinates: [loc.longitude, loc.latitude] }, properties: { name: loc.name, temperature: w?.current?.temperature ?? null, humidity: w?.current?.relativeHumidity ?? null, habitability: h?.assessment?.score ?? null, ndvi: h?.availableIndicators?.vegetation?.data?.ndvi?.mean ?? null, elevation: e?.elevation_m ?? null } };
             });
             downloadGeoJson('compare.geojson', features);
-          }} style={{ background: 'transparent', color: 'var(--cyan,#7de3ff)', border: '1px solid var(--line)', padding: '8px 16px', borderRadius: '6px', cursor: 'pointer', fontWeight: 600, fontSize: '0.72rem' }}>Download GeoJSON</button>
+          }} style={{ background: 'transparent', color: 'var(--cyan,#7de3ff)', border: '1px solid var(--line)', padding: '8px 16px', borderRadius: '6px', cursor: 'pointer', fontWeight: 600, fontSize: '0.72rem' }}>{t('common.geojson')}</button>
           <button onClick={() => {
             const lines = ['TERRAX Compare Locations'];
             locations.forEach((loc, idx) => {
@@ -251,7 +256,7 @@ const Compare = () => {
               lines.push(`  Elevation: ${e?.elevation_m ?? 'N/A'} m`);
             });
             downloadPdf('compare.pdf', lines);
-          }} style={{ background: 'transparent', color: 'var(--cyan,#7de3ff)', border: '1px solid var(--line)', padding: '8px 16px', borderRadius: '6px', cursor: 'pointer', fontWeight: 600, fontSize: '0.72rem' }}>Download PDF</button>
+          }} style={{ background: 'transparent', color: 'var(--cyan,#7de3ff)', border: '1px solid var(--line)', padding: '8px 16px', borderRadius: '6px', cursor: 'pointer', fontWeight: 600, fontSize: '0.72rem' }}>{t('common.pdf')}</button>
         </div>
       )}
 

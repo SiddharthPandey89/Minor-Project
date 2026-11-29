@@ -63,4 +63,196 @@
   .provenance > div + div { margin-top: 15px; }
   .habitability-summary__facts { grid-template-columns: 1fr; gap: 13px; }
   .habitability-detail-grid .habitability-block { padding: 18px; }
+  .elements-container { grid-template-columns: 1fr; }
+  .element-features { grid-template-columns: repeat(2, 1fr); }
+  .feature-panel { width: 95vw; max-width: none; }
+}
+
+.elements-section { margin-top: 48px; }
+.elements-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+.element-section { background: var(--panel-bg); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; transition: transform 0.2s, box-shadow 0.2s; }
+.element-section:hover { transform: translateY(-4px); box-shadow: 0 12px 32px rgba(0,0,0,0.3); }
+.element-header { display: flex; align-items: center; gap: 12px; padding: 18px 20px; background: linear-gradient(135deg, var(--element-color), color-mix(in srgb, var(--element-color) 70%, #000)); color: #fff; }
+.element-icon-large { font-size: 2rem; }
+.element-title { margin: 0; font-size: 1.1rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+.element-features { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; padding: 16px; }
+.feature-btn { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 10px; background: var(--bg); border: 1px solid var(--element-color); border-radius: 8px; color: var(--fg); font-size: 0.75rem; font-weight: 500; cursor: pointer; transition: all 0.2s; text-align: center; min-height: 56px; }
+.feature-btn:hover { background: color-mix(in srgb, var(--element-color) 15%, transparent); border-color: var(--element-color); transform: translateY(-2px); box-shadow: 0 4px 12px color-mix(in srgb, var(--element-color) 30%, transparent); }
+.feature-btn:active { transform: translateY(0); }
+.feature-icon { font-size: 1.1rem; }
+.feature-label { line-height: 1.2; word-break: keep-all; }
+
+.feature-panel-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 1000; animation: fadeIn 0.2s ease; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.feature-panel { background: var(--panel-bg); border: 1px solid var(--line); border-radius: 16px; width: 100%; max-width: 420px; max-height: 90vh; overflow: hidden; animation: slideUp 0.25s ease; box-shadow: 0 24px 48px rgba(0,0,0,0.4); }
+@keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+.feature-panel-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; color: #fff; }
+.feature-panel-title { display: flex; align-items: center; gap: 12px; }
+.feature-panel-icon { font-size: 1.5rem; }
+.feature-panel-header h3 { margin: 0; font-size: 1rem; font-weight: 600; text-transform: capitalize; }
+.feature-panel-close { background: none; border: none; color: #fff; font-size: 1.25rem; cursor: pointer; padding: 4px; line-height: 1; opacity: 0.8; transition: opacity 0.2s; }
+.feature-panel-close:hover { opacity: 1; }
+.feature-panel-body { padding: 24px 20px; text-align: center; }
+.feature-panel-element { display: flex; flex-direction: column; gap: 6px; margin-bottom: 20px; padding: 16px; background: var(--bg); border-radius: 8px; border: 1px solid var(--line); }
+.feature-panel-element-label { color: var(--muted); font: 0.65rem 'DM Mono', monospace; text-transform: uppercase; letter-spacing: 0.1em; }
+.feature-panel-element-value { color: var(--fg); font-weight: 600; font-size: 1rem; }
+.feature-panel-coming { color: var(--muted); }
+.feature-panel-coming span { display: block; font-size: 1.25rem; font-weight: 600; color: var(--fg); margin-bottom: 8px; }
+.feature-panel-coming p { margin: 0; font-size: 0.85rem; line-height: 1.5; }
+
+/* Weather Dashboard Styles */
+.weather-main-card {
+  background: linear-gradient(145deg, rgba(20, 35, 55, 0.95), rgba(10, 23, 38, 0.95)) !important;
+  border: 1px solid rgba(255, 215, 0, 0.2) !important;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 215, 0, 0.05);
+}
+
+.weather-metric-card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.weather-metric-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.2);
+  border-color: rgba(125, 227, 255, 0.3) !important;
+}
+
+.weather-forecast-card {
+  margin-top: 16px;
+}
+
+.weather-forecast-card .panel-body > div {
+  scrollbar-width: thin;
+  scrollbar-color: var(--cyan) transparent;
+}
+
+.weather-forecast-card .panel-body > div::-webkit-scrollbar {
+  height: 6px;
+}
+
+.weather-forecast-card .panel-body > div::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.weather-forecast-card .panel-body > div::-webkit-scrollbar-thumb {
+  background: var(--cyan);
+  border-radius: 3px;
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@media (max-width: 920px) {
+  .weather-main-card {
+    padding: 20px !important;
+  }
+  
+  .weather-main-card > div[style*="gridTemplateColumns"] {
+    grid-template-columns: 1fr !important;
+    gap: 16px !important;
+    text-align: center;
+  }
+  
+  .weather-main-card > div[style*="gridTemplateColumns"] > div:last-child {
+    align-items: center !important;
+  }
+  
+  .metric-grid.dashboard-metric-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .weather-main-card {
+    padding: 16px !important;
+  }
+  
+  .metric-grid.dashboard-metric-grid {
+    grid-template-columns: 1fr !important;
+  }
+  
+  .weather-forecast-card .panel-body > div {
+    grid-template-columns: repeat(7, 1fr) !important;
+    min-width: 0;
+  }
+}
+
+/* Earth Dashboard Styles */
+.earth-section-card {
+  background: linear-gradient(145deg, rgba(16, 31, 50, 0.95), rgba(10, 23, 38, 0.95)) !important;
+  border: 1px solid var(--line) !important;
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.14);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.earth-section-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.2);
+  border-color: rgba(125, 227, 255, 0.25) !important;
+}
+
+.earth-metric-card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.earth-metric-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.2);
+  border-color: rgba(125, 227, 255, 0.3) !important;
+}
+
+.dashboard-panel-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+@media (max-width: 920px) {
+  .dashboard-panel-stack {
+    gap: 12px;
+  }
+  
+  .earth-section-card {
+    padding: 20px !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .earth-section-card {
+    padding: 16px !important;
+  }
+  
+  .region-header__coords {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* Habitability Panel Styles */
+.habitability-panel {
+  background: linear-gradient(145deg, rgba(20, 35, 55, 0.95), rgba(10, 23, 38, 0.95)) !important;
+  border: 1px solid rgba(188, 165, 255, 0.2) !important;
+}
+
+.habitability-summary {
+  border-color: rgba(188, 165, 255, 0.25) !important;
+}
+
+.factor-breakdown {
+  border-color: rgba(159, 194, 226, 0.15) !important;
+}
+
+.factor-breakdown__item {
+  border-color: rgba(159, 194, 226, 0.1) !important;
+}
+
+.factor-breakdown__component {
+  border-color: rgba(159, 194, 226, 0.1) !important;
+}
+
+/* Chart Card Styles */
+.chart-card {
+  background: linear-gradient(145deg, rgba(16, 31, 50, 0.95), rgba(10, 23, 38, 0.95)) !important;
+  border: 1px solid var(--line) !important;
 }

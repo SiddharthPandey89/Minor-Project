@@ -292,10 +292,63 @@ def bearer_headers(token_env: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"} if token else {}
 
 
+def request_form(
+    url: str,
+    *,
+    provider: str,
+    params: Mapping[str, Any] | None = None,
+    form_data: Mapping[str, str] | None = None,
+    headers: Mapping[str, str] | None = None,
+    timeout: float = 30.0,
+    retries: int = 2,
+) -> tuple[Any, str]:
+    """Perform bounded form-encoded POST HTTP I/O."""
+    if timeout <= 0 or retries < 0:
+        raise InvalidQueryError("timeout must be positive and retries must not be negative.")
+    query = urlencode({key: value for key, value in (params or {}).items() if value is not None}, doseq=True)
+    request_url = f"{url}?{query}" if query else url
+    request_headers = {"Accept": "application/json", "User-Agent": "earth-geointelligence-ml-service/0.1"}
+    request_headers.update(headers or {})
+    data = None
+    if form_data is not None:
+        data = urlencode(form_data).encode("utf-8")
+        request_headers.setdefault("Content-Type", "application/x-www-form-urlencoded")
+    last_error: Exception | None = None
+
+    for attempt in range(retries + 1):
+        request = Request(request_url, data=data, headers=request_headers, method="POST")
+        try:
+            with urlopen(request, timeout=timeout) as response:
+                raw = response.read()
+                try:
+                    return json.loads(raw.decode("utf-8")), request_url
+                except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+                    raise ProviderUnavailableError(f"{provider} returned invalid JSON.") from exc
+        except HTTPError as exc:
+            body = exc.read(512).decode("utf-8", errors="replace").strip()
+            if exc.code == 429:
+                if attempt < retries:
+                    time.sleep(_retry_after(exc.headers) or min(2.0 ** attempt, 8.0))
+                    continue
+                raise ProviderRateLimitError(provider, exc.code, body or "rate limit exceeded") from exc
+            if exc.code >= 500 and attempt < retries:
+                time.sleep(min(2.0 ** attempt, 8.0))
+                continue
+            raise ProviderHTTPError(provider, exc.code, body or "request failed") from exc
+        except (URLError, TimeoutError, OSError) as exc:
+            last_error = exc
+            if attempt < retries:
+                time.sleep(min(2.0 ** attempt, 8.0))
+                continue
+            raise ProviderUnavailableError(f"{provider} request failed after retries.") from exc
+
+    raise ProviderUnavailableError(f"{provider} request failed.") from last_error
+
+
 __all__ = [
     "BoundingBox", "DateRange", "IngestionError", "IngestionProvider",
     "IngestionResult", "InvalidQueryError", "ProviderHTTPError",
     "ProviderRateLimitError", "ProviderRegistry", "ProviderUnavailableError",
-    "bearer_headers", "build_default_registry", "registry", "request_json",
+    "bearer_headers", "build_default_registry", "registry", "request_json", "request_form",
 ]
 

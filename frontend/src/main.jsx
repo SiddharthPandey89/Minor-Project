@@ -6,6 +6,7 @@ import './styles/map.css';
 import './styles/dashboard.css';
 import './styles/responsive.css';
 import './styles/pages.css';
+import './styles/element-sidebar.css';
 import AppRoutes from './app/routes.jsx';
 
 createRoot(document.getElementById('root')).render(

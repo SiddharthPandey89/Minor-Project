@@ -7,7 +7,7 @@ const Footer = ({ language = 'en' }) => {
     <footer className="footer-note" role="contentinfo">
       <div className="footer-content">
         <p>
-          <strong>TERRAXX</strong> — Earth GeoIntelligence Platform.
+          <strong>PANCHTATVA</strong> — Earth GeoIntelligence Platform.
         </p>
         <p>
           {language === 'hi'
@@ -15,7 +15,7 @@ const Footer = ({ language = 'en' }) => {
             : 'Weather data is informational and does not establish forest density, water availability, habitability, or resource potential.'}
         </p>
         <p className="footer-meta">
-          <span>© {year} TERRAXX</span>
+          <span>© {year} PANCHTATVA</span>
           <span>·</span>
           <span>GeoIntelligence Observatory</span>
           <span>·</span>

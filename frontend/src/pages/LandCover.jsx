@@ -3,8 +3,13 @@ import { API_BASE_URL } from '../utils/constants.js';
 import Card from '../components/common/Card.jsx';
 import Loader from '../components/common/Loader.jsx';
 import ErrorMessage from '../components/common/ErrorMessage.jsx';
+import { useAppStore } from '../app/store.jsx';
+import { getTranslation } from '../utils/i18n.js';
 
 const LandCover = () => {
+  const { state } = useAppStore();
+  const currentLanguage = state.ui?.language || 'en';
+  const t = (key) => getTranslation(key, currentLanguage);
   const [lat, setLat] = useState('');
   const [lon, setLon] = useState('');
   const [radius, setRadius] = useState('5');
@@ -54,20 +59,20 @@ const LandCover = () => {
     <div className="dashboard">
       <div className="intro-row">
         <div>
-          <p className="eyebrow">LAND COVER</p>
-          <h1>Land use / land cover <span>analysis</span></h1>
-          <p className="intro-copy">Real ESA WorldCover 2021 (10m) satellite-derived land-cover distribution.</p>
+          <p className="eyebrow">{t('landcover.title').toUpperCase()}</p>
+          <h1>{t('landcover.title')}</h1>
+          <p className="intro-copy">{t('landcover.subtitle')}</p>
         </div>
       </div>
 
       <Card style={{ marginBottom: '20px' }}>
         <Card.Body>
-          {(!lat || !lon) && <p style={{ color: 'var(--muted)', fontSize: '0.8rem', marginBottom: '8px' }}>No location selected. Search and analyze a location on the Dashboard first.</p>}
+          {(!lat || !lon) && <p style={{ color: 'var(--muted)', fontSize: '0.8rem', marginBottom: '8px' }}>{t('landcover.noLocation')}</p>}
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
-            <input value={lat} onChange={(e) => setLat(e.target.value)} placeholder="Latitude" style={{ padding: '8px', background: '#081523', border: '1px solid var(--line)', color: '#e9f2fb', borderRadius: '6px', width: '120px' }} />
-            <input value={lon} onChange={(e) => setLon(e.target.value)} placeholder="Longitude" style={{ padding: '8px', background: '#081523', border: '1px solid var(--line)', color: '#e9f2fb', borderRadius: '6px', width: '120px' }} />
-            <input value={radius} onChange={(e) => setRadius(e.target.value)} placeholder="Radius km" style={{ padding: '8px', background: '#081523', border: '1px solid var(--line)', color: '#e9f2fb', borderRadius: '6px', width: '100px' }} />
-            <button onClick={run} disabled={loading || !lat || !lon} style={{ background: 'linear-gradient(135deg, var(--cyan,#7de3ff), #3b82f6)', color: '#07111e', border: 'none', padding: '8px 16px', borderRadius: '6px', cursor: 'pointer', fontWeight: 600, fontSize: '0.72rem' }}>{loading ? 'Analyzing...' : 'Analyze'}</button>
+            <input value={lat} onChange={(e) => setLat(e.target.value)} placeholder={t('ndvi.latitude')} style={{ padding: '8px', background: '#081523', border: '1px solid var(--line)', color: '#e9f2fb', borderRadius: '6px', width: '120px' }} />
+            <input value={lon} onChange={(e) => setLon(e.target.value)} placeholder={t('ndvi.longitude')} style={{ padding: '8px', background: '#081523', border: '1px solid var(--line)', color: '#e9f2fb', borderRadius: '6px', width: '120px' }} />
+            <input value={radius} onChange={(e) => setRadius(e.target.value)} placeholder={t('landcover.radiusKm')} style={{ padding: '8px', background: '#081523', border: '1px solid var(--line)', color: '#e9f2fb', borderRadius: '6px', width: '100px' }} />
+            <button onClick={run} disabled={loading || !lat || !lon} style={{ background: 'linear-gradient(135deg, var(--cyan,#7de3ff), #3b82f6)', color: '#07111e', border: 'none', padding: '8px 16px', borderRadius: '6px', cursor: 'pointer', fontWeight: 600, fontSize: '0.72rem' }}>{loading ? t('landcover.analyzing') : t('landcover.analyze')}</button>
           </div>
           {loading && <Loader />}
           {error && <ErrorMessage message={error} />}
@@ -77,18 +82,18 @@ const LandCover = () => {
       {result && (
         <>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px', marginBottom: '20px' }}>
-            <Card><Card.Body><p className="eyebrow">TOTAL AREA</p><strong>{result.total_analyzed_area_km2} km²</strong></Card.Body></Card>
-            <Card><Card.Body><p className="eyebrow">DOMINANT</p><strong>{result.dominant_class}</strong></Card.Body></Card>
-            <Card><Card.Body><p className="eyebrow">CLASSES</p><strong>{result.num_classes}</strong></Card.Body></Card>
-            <Card><Card.Body><p className="eyebrow">RESOLUTION</p><strong>{result.resolution_m} m</strong></Card.Body></Card>
+            <Card><Card.Body><p className="eyebrow">{t('landcover.totalArea')}</p><strong>{result.total_analyzed_area_km2} km²</strong></Card.Body></Card>
+            <Card><Card.Body><p className="eyebrow">{t('landcover.dominant')}</p><strong>{result.dominant_class}</strong></Card.Body></Card>
+            <Card><Card.Body><p className="eyebrow">{t('landcover.classes')}</p><strong>{result.num_classes}</strong></Card.Body></Card>
+            <Card><Card.Body><p className="eyebrow">{t('landcover.resolution')}</p><strong>{result.resolution_m} m</strong></Card.Body></Card>
           </div>
 
           <Card style={{ marginBottom: '20px' }}>
             <Card.Body>
-              <p className="eyebrow">LAND COVER DISTRIBUTION</p>
+              <p className="eyebrow">{t('landcover.landCoverDistribution')}</p>
               <div style={{ overflowX: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.78rem' }}>
-                  <thead><tr style={{ borderBottom: '1px solid var(--line)', color: 'var(--muted)' }}><th style={{ textAlign: 'left', padding: '8px' }}>Class</th><th style={{ textAlign: 'right', padding: '8px' }}>Code</th><th style={{ textAlign: 'right', padding: '8px' }}>Pixels</th><th style={{ textAlign: 'right', padding: '8px' }}>Area (km²)</th><th style={{ textAlign: 'right', padding: '8px' }}>%</th></tr></thead>
+                  <thead><tr style={{ borderBottom: '1px solid var(--line)', color: 'var(--muted)' }}><th style={{ textAlign: 'left', padding: '8px' }}>{t('landcover.className')}</th><th style={{ textAlign: 'right', padding: '8px' }}>{t('landcover.code')}</th><th style={{ textAlign: 'right', padding: '8px' }}>{t('landcover.pixels')}</th><th style={{ textAlign: 'right', padding: '8px' }}>{t('landcover.areaKm2')}</th><th style={{ textAlign: 'right', padding: '8px' }}>{t('landcover.percentage')}</th></tr></thead>
                   <tbody>
                     {result.classes.map((c, i) => (
                       <tr key={i} style={{ borderBottom: '1px solid var(--line)' }}>
@@ -102,7 +107,7 @@ const LandCover = () => {
                   </tbody>
                 </table>
               </div>
-              <p style={{ color: 'var(--muted)', fontSize: '0.72rem', marginTop: '8px' }}>Dataset: {result.dataset} · Source: {result.source} · Valid pixels: {result.total_valid_pixels} · No-data: {result.no_data_pixels}</p>
+              <p style={{ color: 'var(--muted)', fontSize: '0.72rem', marginTop: '8px' }}>{t('landcover.dataset')}: {result.dataset} · {t('landcover.source')}: {result.source} · {t('landcover.validPixels')}: {result.total_valid_pixels} · {t('landcover.noDataPixels')}: {result.no_data_pixels}</p>
             </Card.Body>
           </Card>
         </>

@@ -4,15 +4,17 @@ import Card from '../components/common/Card.jsx';
 import Loader from '../components/common/Loader.jsx';
 import ErrorMessage from '../components/common/ErrorMessage.jsx';
 import TrendChart from '../components/charts/TrendChart.jsx';
+import { useAppStore } from '../app/store.jsx';
+import { getTranslation } from '../utils/i18n.js';
 
-const ndviInterpretation = (v) => {
-  if (v === null || v === undefined) return 'Unknown';
-  if (v < 0) return 'Water / snow / non-vegetated';
-  if (v < 0.2) return 'Very sparse vegetation';
-  if (v < 0.4) return 'Sparse vegetation';
-  if (v < 0.6) return 'Moderate vegetation';
-  if (v < 0.8) return 'Dense vegetation';
-  return 'Very dense vegetation';
+const ndviInterpretation = (v, t) => {
+  if (v === null || v === undefined) return t('common.unknown');
+  if (v < 0) return t('ndvi.waterSnow');
+  if (v < 0.2) return t('ndvi.verySparse');
+  if (v < 0.4) return t('ndvi.sparse');
+  if (v < 0.6) return t('ndvi.moderate');
+  if (v < 0.8) return t('ndvi.dense');
+  return t('ndvi.veryDense');
 };
 
 const Tip = ({ text }) => (
@@ -20,6 +22,9 @@ const Tip = ({ text }) => (
 );
 
 const NdviMonitoring = () => {
+  const { state } = useAppStore();
+  const currentLanguage = state.ui?.language || 'en';
+  const t = (key) => getTranslation(key, currentLanguage);
   const [lat, setLat] = useState('');
   const [lon, setLon] = useState('');
   const [startDate, setStartDate] = useState('2025-06-01');
@@ -104,27 +109,24 @@ const NdviMonitoring = () => {
     <div className="dashboard">
       <div className="intro-row">
         <div>
-          <p className="eyebrow">VEGETATION INTELLIGENCE</p>
-          <h1>NDVI <span>monitoring</span></h1>
-          <p className="intro-copy">Satellite-based vegetation health analysis using real Sentinel-2 observations.</p>
+          <p className="eyebrow">{t('ndvi.title').toUpperCase()}</p>
+          <h1>{t('ndvi.title')}</h1>
+          <p className="intro-copy">{t('ndvi.subtitle')}</p>
         </div>
       </div>
 
       {/* NDVI Explainer */}
       <Card style={{ marginBottom: '20px' }}>
         <Card.Body>
-          <h3 style={{ margin: '0 0 8px' }}>What is NDVI?</h3>
+          <h3 style={{ margin: '0 0 8px' }}>{t('ndvi.whatIsNdvi')}</h3>
           <p style={{ color: 'var(--muted)', fontSize: '0.85rem', lineHeight: 1.6 }}>
-            NDVI (Normalized Difference Vegetation Index) measures vegetation health using satellite imagery.
-            Healthy vegetation reflects near-infrared (NIR) light strongly and absorbs red light. NDVI compares these two bands.
+            {t('ndvi.ndviExplanation')}
           </p>
           <p style={{ color: 'var(--muted)', fontSize: '0.85rem', lineHeight: 1.6, marginTop: '8px' }}>
-            <strong>Formula:</strong> NDVI = (NIR - RED) / (NIR + RED). For Sentinel-2, NIR = Band B08 and RED = Band B04.
-            Values range from -1 to 1. Higher values indicate denser, healthier vegetation.
+            <strong>{t('ndvi.ndviFormula')}</strong>
           </p>
           <p style={{ color: 'var(--muted)', fontSize: '0.78rem', marginTop: '8px' }}>
-            Note: NDVI is a general interpretive index. Soil background, vegetation type, season, and pixel composition influence values.
-            Per-scene mean NDVI is an area summary, not a complete vegetation assessment.
+            {t('ndvi.ndviNote')}
           </p>
         </Card.Body>
       </Card>
@@ -132,15 +134,15 @@ const NdviMonitoring = () => {
       {/* Controls */}
       <Card style={{ marginBottom: '20px' }}>
         <Card.Body>
-          {(!lat || !lon) && <p style={{ color: 'var(--muted)', fontSize: '0.8rem', marginBottom: '8px' }}>No location selected. Search and analyze a location on the Dashboard first, or enter coordinates manually.</p>}
+          {(!lat || !lon) && <p style={{ color: 'var(--muted)', fontSize: '0.8rem', marginBottom: '8px' }}>{t('ndvi.noLocation')}</p>}
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
-            <input value={lat} onChange={(e) => setLat(e.target.value)} placeholder="Latitude" style={{ padding: '8px', background: '#081523', border: '1px solid var(--line)', color: '#e9f2fb', borderRadius: '6px', width: '120px' }} />
-            <input value={lon} onChange={(e) => setLon(e.target.value)} placeholder="Longitude" style={{ padding: '8px', background: '#081523', border: '1px solid var(--line)', color: '#e9f2fb', borderRadius: '6px', width: '120px' }} />
+            <input value={lat} onChange={(e) => setLat(e.target.value)} placeholder={t('ndvi.latitude')} style={{ padding: '8px', background: '#081523', border: '1px solid var(--line)', color: '#e9f2fb', borderRadius: '6px', width: '120px' }} />
+            <input value={lon} onChange={(e) => setLon(e.target.value)} placeholder={t('ndvi.longitude')} style={{ padding: '8px', background: '#081523', border: '1px solid var(--line)', color: '#e9f2fb', borderRadius: '6px', width: '120px' }} />
             <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} style={{ padding: '8px', background: '#081523', border: '1px solid var(--line)', color: '#e9f2fb', borderRadius: '6px' }} />
             <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} style={{ padding: '8px', background: '#081523', border: '1px solid var(--line)', color: '#e9f2fb', borderRadius: '6px' }} />
-            <button onClick={run} disabled={loading} style={{ background: 'linear-gradient(135deg, var(--cyan,#7de3ff), #3b82f6)', color: '#07111e', border: 'none', padding: '8px 16px', borderRadius: '6px', cursor: 'pointer', fontWeight: 600, fontSize: '0.72rem' }}>{loading ? 'Loading...' : 'Analyze'}</button>
+            <button onClick={run} disabled={loading} style={{ background: 'linear-gradient(135deg, var(--cyan,#7de3ff), #3b82f6)', color: '#07111e', border: 'none', padding: '8px 16px', borderRadius: '6px', cursor: 'pointer', fontWeight: 600, fontSize: '0.72rem' }}>{loading ? t('ndvi.loading') : t('ndvi.analyze')}</button>
           </div>
-          {loading && <><Loader /><div style={{ padding: '12px', color: 'var(--muted)', fontSize: '0.8rem' }}>Processing satellite imagery (Sentinel-2 COG read + NDVI calculation). This may take up to 2 minutes. Please wait...</div></>}
+          {loading && <><Loader /><div style={{ padding: '12px', color: 'var(--muted)', fontSize: '0.8rem' }}>{t('ndvi.processing')}</div></>}
           {error && <ErrorMessage message={error} />}
         </Card.Body>
       </Card>
@@ -149,24 +151,24 @@ const NdviMonitoring = () => {
         <>
           {/* Overview Cards */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px', marginBottom: '20px' }}>
-            <Card><Card.Body><p className="eyebrow">LATEST NDVI <Tip text="Most recent satellite observation mean NDVI." /></p><strong>{latestVal !== undefined && latestVal !== null ? latestVal.toFixed(4) : 'N/A'}</strong><p style={{ color: 'var(--muted)', fontSize: '0.7rem' }}>{latest?.date ?? ''}</p></Card.Body></Card>
-            <Card><Card.Body><p className="eyebrow">VEGETATION CONDITION</p><strong>{ndviInterpretation(latestVal)}</strong></Card.Body></Card>
-            <Card><Card.Body><p className="eyebrow">HIGHEST NDVI <Tip text="Maximum per-scene mean NDVI in period." /></p><strong>{maxNdvi !== null ? maxNdvi.toFixed(4) : 'N/A'}</strong></Card.Body></Card>
-            <Card><Card.Body><p className="eyebrow">LOWEST NDVI</p><strong>{minNdvi !== null ? minNdvi.toFixed(4) : 'N/A'}</strong></Card.Body></Card>
+            <Card><Card.Body><p className="eyebrow">{t('ndvi.latestNdvi')}</p><strong>{latestVal !== undefined && latestVal !== null ? latestVal.toFixed(4) : t('common.na')}</strong><p style={{ color: 'var(--muted)', fontSize: '0.7rem' }}>{latest?.date ?? ''}</p></Card.Body></Card>
+            <Card><Card.Body><p className="eyebrow">{t('ndvi.vegetationCondition')}</p><strong>{ndviInterpretation(latestVal, t)}</strong></Card.Body></Card>
+            <Card><Card.Body><p className="eyebrow">{t('ndvi.highestNdvi')}</p><strong>{maxNdvi !== null ? maxNdvi.toFixed(4) : t('common.na')}</strong></Card.Body></Card>
+            <Card><Card.Body><p className="eyebrow">{t('ndvi.lowestNdvi')}</p><strong>{minNdvi !== null ? minNdvi.toFixed(4) : t('common.na')}</strong></Card.Body></Card>
           </div>
 
           {/* NDVI Interpretation Scale */}
           <Card style={{ marginBottom: '20px' }}>
             <Card.Body>
-              <p className="eyebrow">NDVI INTERPRETATION SCALE</p>
+              <p className="eyebrow">{t('ndvi.ndviInterpretationScale')}</p>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: '6px', marginTop: '8px' }}>
                 {[
-                  { range: '<0', label: 'Water/Snow' },
-                  { range: '0–0.2', label: 'Very sparse' },
-                  { range: '0.2–0.4', label: 'Sparse' },
-                  { range: '0.4–0.6', label: 'Moderate' },
-                  { range: '0.6–0.8', label: 'Dense' },
-                  { range: '0.8–1.0', label: 'Very dense' },
+                  { range: '<0', label: t('ndvi.waterSnow') },
+                  { range: '0–0.2', label: t('ndvi.verySparse') },
+                  { range: '0.2–0.4', label: t('ndvi.sparse') },
+                  { range: '0.4–0.6', label: t('ndvi.moderate') },
+                  { range: '0.6–0.8', label: t('ndvi.dense') },
+                  { range: '0.8–1.0', label: t('ndvi.veryDense') },
                 ].map((r, i) => {
                   const active = latestVal !== null && (
                     (i === 0 && latestVal < 0) ||
@@ -188,35 +190,35 @@ const NdviMonitoring = () => {
           </Card>
 
           {/* Monthly Trend Chart */}
-          <TrendChart data={trendData} title="Monthly NDVI Trend" unit="" />
+          <TrendChart data={trendData} title={t('ndvi.monthlyTrend')} unit="" />
           <p style={{ color: 'var(--muted)', fontSize: '0.78rem', marginTop: '8px' }}>
-            {trendText} Highest: {highestMonth ? `${highestMonth.month} (${highestMonth.ndvi_mean.toFixed(4)})` : 'N/A'}.
-            Lowest: {lowestMonth ? `${lowestMonth.month} (${lowestMonth.ndvi_mean.toFixed(4)})` : 'N/A'}.
-            Variation: {variation !== null ? variation.toFixed(4) : 'N/A'}.
+            {trendText} {t('ndvi.highest')}: {highestMonth ? `${highestMonth.month} (${highestMonth.ndvi_mean.toFixed(4)})` : t('common.na')}.
+            {t('ndvi.lowest')}: {lowestMonth ? `${lowestMonth.month} (${lowestMonth.ndvi_mean.toFixed(4)})` : t('common.na')}.
+            {t('ndvi.variation')}: {variation !== null ? variation.toFixed(4) : t('common.na')}.
           </p>
 
           {/* Vegetation Intelligence Report */}
           <Card style={{ marginTop: '20px' }}>
             <Card.Body>
-              <p className="eyebrow">VEGETATION INTELLIGENCE SUMMARY</p>
-              <p><strong>Selected Region:</strong> {lat}, {lon}</p>
-              <p><strong>Analysis Period:</strong> {startDate} to {endDate}</p>
-              <p><strong>Latest Observation:</strong> {latest?.date ?? 'N/A'}</p>
-              <p><strong>Average NDVI:</strong> {avgNdvi !== null ? avgNdvi.toFixed(4) : 'N/A'}</p>
-              <p><strong>Interpretation:</strong> {ndviInterpretation(latestVal)} vegetation based on the most recent satellite observation.</p>
-              <p><strong>Key Findings:</strong></p>
+              <p className="eyebrow">{t('ndvi.vegetationIntelligenceSummary')}</p>
+              <p><strong>{t('ndvi.selectedRegion')}: </strong>{lat}, {lon}</p>
+              <p><strong>{t('ndvi.analysisPeriod')}: </strong>{startDate} {t('common.to')} {endDate}</p>
+              <p><strong>{t('ndvi.latestObservation')}: </strong>{latest?.date ?? t('common.na')}</p>
+              <p><strong>{t('ndvi.averageNdvi')}: </strong>{avgNdvi !== null ? avgNdvi.toFixed(4) : t('common.na')}</p>
+              <p><strong>{t('ndvi.interpretation')}: </strong>{ndviInterpretation(latestVal, t)} {t('ndvi.vegetationBasedOnLatest')}</p>
+              <p><strong>{t('ndvi.keyFindings')}: </strong></p>
               <ul style={{ color: 'var(--muted)', fontSize: '0.8rem' }}>
-                <li>Total observations: {obs.length}</li>
-                <li>Months covered: {monthly.length}</li>
-                <li>Highest NDVI month: {highestMonth ? highestMonth.month : 'N/A'}</li>
-                <li>Lowest NDVI month: {lowestMonth ? lowestMonth.month : 'N/A'}</li>
+                <li>{t('ndvi.totalObservations')}: {obs.length}</li>
+                <li>{t('ndvi.monthsCovered')}: {monthly.length}</li>
+                <li>{t('ndvi.highestNdviMonth')}: {highestMonth ? highestMonth.month : t('common.na')}</li>
+                <li>{t('ndvi.lowestNdviMonth')}: {lowestMonth ? lowestMonth.month : t('common.na')}</li>
               </ul>
-              <p><strong>Data Reliability:</strong></p>
+              <p><strong>{t('ndvi.dataReliability')}: </strong></p>
               <ul style={{ color: 'var(--muted)', fontSize: '0.8rem' }}>
-                <li>Valid pixels per scene: {obs[0]?.valid_pixels ?? 'N/A'}</li>
-                <li>Cloud coverage (latest): {latest?.cloud_cover ?? 'N/A'}</li>
-                <li>Source: {result.data_source}</li>
-                <li>Limitation: NDVI is an interpretive index; seasonal and atmospheric effects may influence values. Per-scene mean is an area summary.</li>
+                <li>{t('ndvi.validPixelsPerScene')}: {obs[0]?.valid_pixels ?? t('common.na')}</li>
+                <li>{t('ndvi.cloudCoverage')}: {latest?.cloud_cover ?? t('common.na')}</li>
+                <li>{t('ndvi.dataSource')}: {result.data_source}</li>
+                <li>{t('ndvi.limitation')}</li>
               </ul>
             </Card.Body>
           </Card>
@@ -224,10 +226,10 @@ const NdviMonitoring = () => {
           {/* Observation Table */}
           <Card style={{ marginTop: '20px' }}>
             <Card.Body>
-              <p className="eyebrow">SATELLITE OBSERVATIONS</p>
+              <p className="eyebrow">{t('ndvi.satelliteObservations')}</p>
               <div style={{ overflowX: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.78rem' }}>
-                  <thead><tr style={{ borderBottom: '1px solid var(--line)', color: 'var(--muted)' }}><th style={{ textAlign: 'left', padding: '8px' }}>Date <Tip text="Satellite acquisition date." /></th><th style={{ textAlign: 'right', padding: '8px' }}>NDVI Mean</th><th style={{ textAlign: 'right', padding: '8px' }}>Min</th><th style={{ textAlign: 'right', padding: '8px' }}>Max</th><th style={{ textAlign: 'right', padding: '8px' }}>Cloud % <Tip text="Cloud cover percentage." /></th><th style={{ textAlign: 'right', padding: '8px' }}>Valid Pixels <Tip text="Number of valid (non-cloud) pixels." /></th></tr></thead>
+                  <thead><tr style={{ borderBottom: '1px solid var(--line)', color: 'var(--muted)' }}><th style={{ textAlign: 'left', padding: '8px' }}>{t('ndvi.date')} <Tip text={t('ndvi.dateTip')} /></th><th style={{ textAlign: 'right', padding: '8px' }}>{t('ndvi.ndviMean')}</th><th style={{ textAlign: 'right', padding: '8px' }}>{t('ndvi.ndviMin')}</th><th style={{ textAlign: 'right', padding: '8px' }}>{t('ndvi.ndviMax')}</th><th style={{ textAlign: 'right', padding: '8px' }}>{t('ndvi.cloudPercent')} <Tip text={t('ndvi.cloudPercentTip')} /></th><th style={{ textAlign: 'right', padding: '8px' }}>{t('ndvi.validPixels')} <Tip text={t('ndvi.validPixelsTip')} /></th></tr></thead>
                   <tbody>
                     {obs.map((o, i) => (
                       <tr key={i} style={{ borderBottom: '1px solid var(--line)' }}>
@@ -235,7 +237,7 @@ const NdviMonitoring = () => {
                         <td style={{ textAlign: 'right', padding: '8px' }}>{o.ndvi_mean?.toFixed(4)}</td>
                         <td style={{ textAlign: 'right', padding: '8px' }}>{o.ndvi_min?.toFixed(4)}</td>
                         <td style={{ textAlign: 'right', padding: '8px' }}>{o.ndvi_max?.toFixed(4)}</td>
-                        <td style={{ textAlign: 'right', padding: '8px' }}>{o.cloud_cover ?? 'N/A'}</td>
+                        <td style={{ textAlign: 'right', padding: '8px' }}>{o.cloud_cover ?? t('common.na')}</td>
                         <td style={{ textAlign: 'right', padding: '8px' }}>{o.valid_pixels}</td>
                       </tr>
                     ))}
