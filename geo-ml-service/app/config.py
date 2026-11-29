@@ -24,7 +24,7 @@ from dotenv import load_dotenv
 
 load_dotenv(Path(__file__).resolve().parents[2] / ".env", override=False)
 
-SERVICE_NAME = "earth-geointelligence-ml-service"
+SERVICE_NAME = "panchtatva-ml-service"
 SERVICE_VERSION = "0.1.0"
 
 ALLOWED_ENVIRONMENTS = ("development", "test", "staging", "production")

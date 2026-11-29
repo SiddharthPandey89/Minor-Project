@@ -64,9 +64,9 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(
-    title="Earth GeoIntelligence ML Service",
+    title="PANCHTATVA ML Service",
     version=settings.service_version,
-    description="Geospatial and machine learning service for the Earth GeoIntelligence platform.",
+    description="Geospatial and machine learning service for the PANCHTATVA platform.",
     lifespan=lifespan,
     # Interactive docs are disabled in production.
     docs_url="/docs" if settings.docs_enabled else None,

@@ -5,7 +5,7 @@ services:
   # ==================================
 
   - type: web
-    name: terrax-frontend
+    name: panchtatva-frontend
     runtime: static
 
     buildCommand: cd frontend && npm install && npm run build
@@ -17,13 +17,13 @@ services:
       - key: VITE_API_BASE_URL
         fromService:
           type: web
-          name: terrax-backend
+          name: panchtatva-backend
           envVarKey: RENDER_EXTERNAL_URL
 
       - key: VITE_ML_SERVICE_URL
         fromService:
           type: web
-          name: terrax-backend
+          name: panchtatva-ml
           envVarKey: RENDER_EXTERNAL_URL
 
     routes:
@@ -37,7 +37,7 @@ services:
   # ==================================
 
   - type: web
-    name: terrax-backend
+    name: panchtatva-backend
     runtime: node
     plan: free
     region: singapore
@@ -58,13 +58,13 @@ services:
       - key: ML_SERVICE_URL
         fromService:
           type: web
-          name: terrax-ml
+          name: panchtatva-ml
           envVarKey: RENDER_EXTERNAL_URL
 
       - key: CORS_ORIGIN
         fromService:
           type: web
-          name: terrax-frontend
+          name: panchtatva-frontend
           envVarKey: RENDER_EXTERNAL_URL
 
       - key: WEATHERAPI_KEY
@@ -73,13 +73,16 @@ services:
       - key: OPENWEATHERMAP_KEY
         sync: false
 
+      - key: NASA_FIRMS_MAP_KEY
+        sync: false
+
 
   # ==================================
   # 3. ML SERVICE - PYTHON + FASTAPI
   # ==================================
 
   - type: web
-    name: terrax-ml
+    name: panchtatva-ml
     runtime: python
     plan: free
     region: singapore
@@ -106,7 +109,7 @@ services:
       - key: CORS_ORIGINS
         fromService:
           type: web
-          name: terrax-frontend
+          name: panchtatva-frontend
           envVarKey: RENDER_EXTERNAL_URL
 
       - key: OPENTOPOGRAPHY_API_KEY

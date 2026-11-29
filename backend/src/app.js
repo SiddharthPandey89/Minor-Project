@@ -69,7 +69,7 @@ app.use(express.json({ limit: '2mb' }));
 app.get('/api/health', (req, res) => {
   res.json({
     status: 'ok',
-    service: 'earth-geointelligence-backend',
+    service: 'panchtatva-backend',
     environment: config.NODE_ENV,
   });
 });
