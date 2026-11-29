@@ -30,7 +30,7 @@ test_*.py
 test_*.ps1
 test*.ps1
 
-# Development reports
+# Development reports (old/working reports)
 *_REPORT.md
 *_REPORT_*.md
 FIRE_*.md
@@ -38,7 +38,6 @@ WATER_*.md
 TERRAXX_*.md
 SKY_*.md
 AIR_*.md
-PANCHTATVA_*.md
 REPORTS_*.md
 
 # Old branding
