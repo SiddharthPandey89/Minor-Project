@@ -1,10 +1,1368 @@
+/* PANCHTATVA - Comprehensive Responsive Design
+ * Mobile-first approach with breakpoints for all target viewports
+ * 320px, 360px, 375px, 390px, 430px, 768px, 1024px, 1366px, 1440px
+ */
+
+/* ========================================
+ * BASE: Small Mobile (<= 480px)
+ * ======================================== */
 @media (max-width: 480px) {
-  h1 { font-size: 2.55rem; }
-  .search-form__input { display: grid; grid-template-columns: auto 1fr; }
-  .search-form button { grid-column: 1 / -1; min-height: 42px; }
-  .search-icon { grid-row: 1; }
-  .search-form input { grid-row: 1; }
-  .metric-grid { gap: 7px; }
-  .metric-card__label { font-size: 0.64rem; }
+  :root {
+    --topbar-height: 60px;
+    --sidebar-width: 280px;
+  }
+
+  /* Header / Topbar */
+  .topbar {
+    height: var(--topbar-height);
+    padding: 0 4vw;
+  }
+
+  .brand strong {
+    font-size: 0.75rem;
+    letter-spacing: 0.15em;
+  }
+
+  .brand em {
+    font-size: 0.5rem;
+    letter-spacing: 0.1em;
+  }
+
+  .brand__mark {
+    width: 26px;
+    height: 26px;
+  }
+
+  .brand__mark::before,
+  .brand__mark span {
+    width: 14px;
+    height: 14px;
+  }
+
+  .brand__mark span {
+    width: 3px;
+    height: 3px;
+  }
+
+  .topbar__actions {
+    gap: 12px;
+  }
+
+  .topbar__status {
+    display: none;
+  }
+
+  .language-picker {
+    font-size: 0.55rem;
+    gap: 4px;
+  }
+
+  .language-picker select {
+    padding: 4px 6px;
+    font-size: 0.6rem;
+  }
+
+  /* Dashboard Layout */
+  .dashboard {
+    width: 94vw;
+    padding: calc(var(--topbar-height) + 16px) 0 24px;
+  }
+
+  .dashboard-layout {
+    flex-direction: column;
+  }
+
+  .dashboard-main {
+    width: 100%;
+    padding: 0 2vw;
+  }
+
+  /* Mobile Sidebar Toggle Button */
+  .dashboard-sidebar__toggle-mobile {
+    display: flex !important;
+    position: fixed;
+    top: calc(var(--topbar-height) + 8px);
+    left: 12px;
+    z-index: 200;
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    background: rgba(8, 18, 30, 0.95);
+    border: 1px solid var(--line);
+    cursor: pointer;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 0;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  }
+
+  .dashboard-sidebar__toggle-mobile span {
+    display: block;
+    width: 20px;
+    height: 2px;
+    background: #e9f2fb;
+    border-radius: 1px;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+  }
+
+  /* Page Intro */
+  .page-intro {
+    padding: 0 2vw 24px;
+  }
+
+  .eyebrow {
+    font-size: 0.58rem;
+    margin-bottom: 10px;
+  }
+
+  h1 {
+    font-size: clamp(1.8rem, 8vw, 2.5rem);
+    line-height: 1.05;
+    margin-bottom: 14px;
+  }
+
+  .intro-copy {
+    font-size: 0.8rem;
+    line-height: 1.6;
+    max-width: 100%;
+  }
+
+  .intro-row {
+    display: block;
+    margin-bottom: 24px;
+  }
+
+  .intro-meta {
+    min-width: 0;
+    margin-top: 18px;
+    padding-left: 14px;
+    border-left: 1px solid var(--cyan);
+  }
+
+  .intro-meta strong {
+    font-size: 0.65rem;
+  }
+
+  .intro-meta small {
+    font-size: 0.6rem;
+  }
+
+  /* Dashboard Sections */
+  .dashboard-section {
+    margin-bottom: 16px;
+  }
+
+  .dashboard-section__header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 16px;
+  }
+
+  .dashboard-section__header h2 {
+    font-size: 1.15rem;
+  }
+
+  .dashboard-section__body {
+    padding: 0 16px 16px;
+  }
+
+  .panel-heading,
+  .map-caption {
+    padding: 14px 16px;
+  }
+
+  .control-bar {
+    display: block;
+    padding: 14px 16px;
+  }
+
+  .control-hint {
+    max-width: none;
+    margin-top: 10px;
+    font-size: 0.72rem;
+  }
+
+  .search-form {
+    flex: none;
+    width: 100%;
+  }
+
+  .search-form__input {
+    display: flex;
+  }
+
+  .search-form__input input {
+    padding: 12px 8px;
+    font-size: 0.9rem;
+  }
+
+  .search-form button {
+    padding: 0 14px;
+    font-size: 0.7rem;
+    min-height: 42px;
+  }
+
+  .analyze-button {
+    padding: 13px 14px;
+    font-size: 0.72rem;
+  }
+
+  /* Map */
+  .map-wrap {
+    height: 320px !important;
+  }
+
+  .map-badge {
+    padding: 5px 8px;
+    font-size: 0.58rem;
+  }
+
+  /* Selection Panel */
+  .selection-panel {
+    padding: 18px 16px;
+  }
+
+  .selection-panel h2 {
+    min-height: auto;
+    font-size: 1.3rem;
+  }
+
+  .selection-copy {
+    min-height: auto;
+    font-size: 0.78rem;
+  }
+
+  .coordinate-box {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    margin: 18px 0;
+  }
+
+  .coordinate-box div {
+    padding: 11px;
+  }
+
+  .text-input {
+    padding: 11px 10px;
+    margin-bottom: 12px;
+    font-size: 0.85rem;
+  }
+
+  /* Metric Grid */
+  .metric-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+
+  .metric-card {
+    min-height: 100px;
+    padding: 12px;
+  }
+
+  .metric-card__label {
+    font-size: 0.62rem;
+    margin-bottom: 14px;
+  }
+
+  .metric-card__value {
+    font-size: 1.2rem;
+  }
+
+  .metric-card__value small {
+    font-size: 0.6rem;
+  }
+
+  .soil-properties,
+  .soil-facts,
+  .habitability-summary__facts {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 10px;
+  }
+
+  .soil-facts > div {
+    gap: 2px;
+  }
+
+  .provenance {
+    display: block;
+    padding: 14px 16px;
+  }
+
+  .provenance > div + div {
+    margin-top: 12px;
+  }
+
+  .provenance__label {
+    font-size: 0.55rem;
+  }
+
+  /* Vegetation Readout */
+  .vegetation-readout {
+    flex-direction: column;
+    gap: 14px;
+    align-items: flex-start;
+  }
+
+  .vegetation-ndvi {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .vegetation-ndvi__value {
+    font-size: 1.8rem;
+  }
+
+  .vegetation-metrics {
+    margin-top: 6px;
+  }
+
+  /* Habitability */
+  .habitability-detail-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .habitability-block {
+    padding: 16px;
+  }
+
+  .indicator-list__item,
+  .source-list__item {
+    padding: 10px 0;
+  }
+
+  .indicator-list__item > div {
+    flex-wrap: wrap;
+  }
+
+  .indicator-list__item strong {
+    font-size: 0.72rem;
+  }
+
+  .indicator-list__item p,
+  .source-list__item p {
+    font-size: 0.68rem;
+  }
+
+  .limitations-list {
+    font-size: 0.68rem;
+    padding-left: 14px;
+  }
+
+  /* Elements Section */
+  .elements-section {
+    margin-top: 32px;
+  }
+
+  .elements-container {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .element-section {
+    border-radius: 10px;
+  }
+
+  .element-header {
+    padding: 14px 16px;
+  }
+
+  .element-icon-large {
+    font-size: 1.7rem;
+  }
+
+  .element-title {
+    font-size: 0.95rem;
+  }
+
+  .element-features {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    padding: 14px;
+  }
+
+  .feature-btn {
+    padding: 10px 8px;
+    font-size: 0.7rem;
+    min-height: 48px;
+    gap: 6px;
+  }
+
+  .feature-icon {
+    font-size: 1rem;
+  }
+
+  .feature-label {
+    font-size: 0.68rem;
+  }
+
+  /* Feature Panel */
+  .feature-panel {
+    max-width: 94vw;
+    max-height: 85vh;
+    border-radius: 12px;
+  }
+
+  .feature-panel-header {
+    padding: 14px 16px;
+  }
+
+  .feature-panel-body {
+    padding: 20px 16px;
+  }
+
+  .feature-panel-element {
+    padding: 14px;
+  }
+
+  /* Weather Dashboard */
+  .weather-main-card {
+    padding: 16px !important;
+  }
+
+  .weather-main-card > div[style*="gridTemplateColumns"] {
+    grid-template-columns: 1fr !important;
+    gap: 14px !important;
+    text-align: center;
+  }
+
+  .weather-main-card > div[style*="gridTemplateColumns"] > div:last-child {
+    align-items: center !important;
+  }
+
+  .metric-grid.dashboard-metric-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+
+  .weather-forecast-card .panel-body > div {
+    grid-template-columns: repeat(7, 1fr) !important;
+    min-width: 0;
+  }
+
+  /* Earth Dashboard */
+  .earth-section-card {
+    padding: 14px !important;
+  }
+
+  .region-header__coords {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* Report Generator */
+  .report-generator {
+    padding: 0 !important;
+  }
+
+  .report-generator .cardStyle,
+  .report-generator__body > section > div[style*="display: grid"] {
+    grid-template-columns: 1fr !important;
+  }
+
+  .report-generator__body {
+    padding: 16px !important;
+  }
+
+  .report-generator .elements > div[style*="gridTemplateColumns"] {
+    grid-template-columns: 1fr !important;
+  }
+
+  .report-generator .elements > div[style*="display: grid"] > div {
+    min-width: 0;
+  }
+
+  .report-generator .report-actions {
+    flex-direction: column !important;
+  }
+
+  .report-generator .report-actions .button {
+    width: 100%;
+    min-width: 0 !important;
+  }
+
+  .report-generator .report-preview pre {
+    font-size: 0.65rem !important;
+    padding: 12px !important;
+  }
+
+  /* Buttons */
+  .button {
+    white-space: normal;
+    word-break: break-word;
+  }
+
+  .button--md {
+    padding: 11px 16px;
+    font-size: 0.7rem;
+    min-height: 42px;
+  }
+
+  .button--lg {
+    padding: 14px 18px;
+    font-size: 0.75rem;
+    min-height: 48px;
+  }
+
+  .button__icon svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  /* Cards */
+  .card {
+    border-radius: 10px;
+  }
+
+  .card-body {
+    padding: 16px;
+  }
+
+  .panel {
+    border-radius: 10px;
+  }
+
+  /* Loader */
+  .loader__label {
+    font-size: 0.58rem;
+  }
+
+  /* Alerts */
+  .alert {
+    padding: 12px 14px;
+    font-size: 0.72rem;
+  }
+
+  .alert strong {
+    font-size: 0.68rem;
+  }
+
+  /* Error Message */
+  .error-message {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .error-message__actions {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .error-message__retry {
+    width: 100%;
+  }
+
+  /* Empty State */
+  .empty-state {
+    padding: 24px 16px;
+  }
+
+  .empty-state__icon-wrapper {
+    width: 64px;
+    height: 64px;
+  }
+
+  .empty-state__title {
+    font-size: 1rem;
+  }
+
+  .empty-state__message {
+    font-size: 0.78rem;
+  }
+
+  /* Region Header */
+  .region-header__coords {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .region-header__coords div {
+    padding: 11px;
+  }
+
+  .region-header__coords span {
+    font-size: 0.55rem;
+  }
+
+  .region-header__coords strong {
+    font-size: 0.8rem;
+  }
+
+  /* Analysis Status */
+  .analysis-status {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .analysis-status__item {
+    font-size: 0.62rem;
+  }
+
+  /* Suggestion Dropdown */
+  .suggestions {
+    left: -2vw;
+    right: -2vw;
+    max-height: 60vh;
+  }
+
+  .suggestion-item {
+    padding: 10px 12px;
+  }
+
+  .suggestion-item strong {
+    font-size: 0.72rem;
+  }
+
+  .suggestion-item span,
+  .suggestion-status {
+    font-size: 0.64rem;
+  }
+
+  .suggestion-item small {
+    font-size: 0.6rem;
+  }
+
+  /* Footer */
+  .footer-note {
+    padding: 24px 2vw 0;
+    font-size: 0.58rem;
+  }
+
+  /* Habitability Panel */
+  .habitability-panel {
+    padding: 16px !important;
+  }
+
+  .habitability-summary__facts {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .factor-breakdown__item {
+    padding: 12px;
+  }
+
+  .factor-breakdown__component {
+    padding: 10px;
+  }
+
+  /* Chart Cards */
+  .chart-card {
+    padding: 14px !important;
+  }
+
+  /* Map Legend */
+  .map-legend {
+    font-size: 0.65rem;
+  }
+
+  /* Modals */
+  .modal {
+    margin: 12px;
+    max-height: calc(100vh - 24px);
+    border-radius: 12px;
+  }
+
+  .modal__header {
+    padding: 16px;
+  }
+
+  .modal__body {
+    padding: 16px;
+  }
+
+  .modal__footer {
+    padding: 14px 16px;
+    flex-wrap: wrap;
+  }
+
+  .modal__footer .button {
+    flex: 1;
+    min-width: 120px;
+  }
 }
 
+/* ========================================
+ * SMALL MOBILE: 320px - 359px
+ * ======================================== */
+@media (max-width: 359px) {
+  h1 {
+    font-size: 1.6rem;
+  }
+
+  .metric-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .element-features {
+    grid-template-columns: 1fr;
+  }
+
+  .metric-grid.dashboard-metric-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .button--md {
+    padding: 10px 14px;
+    font-size: 0.68rem;
+  }
+
+  .brand strong {
+    font-size: 0.68rem;
+  }
+}
+
+/* ========================================
+ * STANDARD MOBILE: 360px - 429px
+ * ======================================== */
+@media (min-width: 360px) and (max-width: 429px) {
+  .metric-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .element-features {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* ========================================
+ * LARGE MOBILE: 430px - 639px
+ * ======================================== */
+@media (min-width: 430px) and (max-width: 639px) {
+  :root {
+    --topbar-height: 64px;
+  }
+
+  .topbar {
+    height: var(--topbar-height);
+  }
+
+  .dashboard {
+    padding: calc(var(--topbar-height) + 20px) 0 28px;
+  }
+
+  .dashboard-sidebar__toggle-mobile {
+    top: calc(var(--topbar-height) + 10px);
+  }
+
+  .metric-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .soil-properties,
+  .soil-facts {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .habitability-summary__facts {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .element-features {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .metric-grid.dashboard-metric-grid {
+    grid-template-columns: repeat(3, 1fr) !important;
+  }
+}
+
+/* ========================================
+ * TABLET: 640px - 919px
+ * ======================================== */
+@media (min-width: 640px) and (max-width: 919px) {
+  :root {
+    --topbar-height: 72px;
+    --sidebar-width: 280px;
+  }
+
+  .topbar {
+    height: var(--topbar-height);
+    padding: 0 5vw;
+  }
+
+  .dashboard {
+    padding: calc(var(--topbar-height) + 24px) 0 32px;
+  }
+
+  .dashboard-sidebar__toggle-mobile {
+    display: flex !important;
+    top: calc(var(--topbar-height) + 12px);
+    left: 16px;
+  }
+
+  .workspace-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .selection-panel {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 18px;
+  }
+
+  .selection-panel .eyebrow,
+  .selection-panel h2,
+  .selection-panel .selection-copy,
+  .selection-panel .coordinate-box,
+  .selection-panel .privacy-note {
+    grid-column: 1 / -1;
+  }
+
+  .selection-panel .analyze-button {
+    align-self: end;
+  }
+
+  .metric-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .metric-card {
+    min-height: 112px;
+    padding: 14px;
+  }
+
+  .metric-card__label {
+    margin-bottom: 17px;
+  }
+
+  .metric-card__value {
+    font-size: 1.35rem;
+  }
+
+  .soil-properties,
+  .soil-facts {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .provenance {
+    display: block;
+    padding: 17px;
+  }
+
+  .provenance > div + div {
+    margin-top: 15px;
+  }
+
+  .habitability-summary__facts {
+    grid-template-columns: 1fr;
+    gap: 13px;
+  }
+
+  .habitability-detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .habitability-detail-grid .habitability-block {
+    padding: 18px;
+  }
+
+  .elements-container {
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  }
+
+  .feature-panel {
+    width: 95vw;
+    max-width: none;
+  }
+
+  .feature-panel-overlay {
+    padding: 20px;
+  }
+
+  .map-wrap {
+    height: 390px;
+  }
+
+  .panel-heading,
+  .map-caption {
+    padding: 16px;
+  }
+
+  .selection-panel {
+    padding: 20px;
+  }
+
+  .control-bar {
+    display: block;
+    padding: 16px;
+  }
+
+  .control-hint {
+    max-width: none;
+    margin-top: 12px;
+  }
+
+  .weather-main-card {
+    padding: 20px !important;
+  }
+
+  .weather-main-card > div[style*="gridTemplateColumns"] {
+    grid-template-columns: 1fr !important;
+    gap: 16px !important;
+    text-align: center;
+  }
+
+  .weather-main-card > div[style*="gridTemplateColumns"] > div:last-child {
+    align-items: center !important;
+  }
+
+  .metric-grid.dashboard-metric-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+
+  .earth-section-card {
+    padding: 20px !important;
+  }
+
+  .dashboard-panel-stack {
+    gap: 12px;
+  }
+
+  .region-header__coords {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* ========================================
+ * SMALL LAPTOP / DESKTOP: 920px - 1199px
+ * ======================================== */
+@media (min-width: 920px) and (max-width: 1199px) {
+  .element-sidebar {
+    transform: translateX(-100%);
+    width: 300px;
+    max-width: 85vw;
+  }
+
+  .element-sidebar.is-open {
+    transform: translateX(0);
+  }
+
+  .dashboard-sidebar__toggle-mobile {
+    display: flex !important;
+    top: 86px;
+    left: 16px;
+  }
+
+  .workspace-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .metric-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .habitability-detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .elements-container {
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  }
+
+  .map-wrap {
+    height: 450px;
+  }
+}
+
+/* ========================================
+ * DESKTOP: 1200px - 1439px
+ * ======================================== */
+@media (min-width: 1200px) and (max-width: 1439px) {
+  .dashboard {
+    width: min(1440px, 90vw);
+  }
+
+  .workspace-grid {
+    grid-template-columns: minmax(0, 1.7fr) minmax(290px, 0.7fr);
+  }
+
+  .metric-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .habitability-detail-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .map-wrap {
+    height: 500px;
+  }
+}
+
+/* ========================================
+ * LARGE DESKTOP: 1440px+
+ * ======================================== */
+@media (min-width: 1440px) {
+  .dashboard {
+    width: min(1600px, 90vw);
+  }
+
+  .workspace-grid {
+    grid-template-columns: minmax(0, 1.8fr) minmax(320px, 0.6fr);
+  }
+
+  .metric-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .map-wrap {
+    height: 550px;
+  }
+}
+
+/* ========================================
+ * ELEMENT SIDEBAR MOBILE OVERRIDES
+ * ======================================== */
+@media (max-width: 1024px) {
+  .element-sidebar {
+    position: fixed;
+    top: 76px;
+    left: 0;
+    width: 300px;
+    max-width: 85vw;
+    height: calc(100vh - 76px);
+    transform: translateX(-100%);
+    z-index: 200;
+    box-shadow:
+      24px 0 64px rgba(0, 0, 0, 0.5),
+      0 0 0 1px rgba(159, 194, 226, 0.05);
+  }
+
+  .element-sidebar.is-open {
+    transform: translateX(0);
+  }
+
+  .element-sidebar__header {
+    padding: 24px 20px 16px;
+  }
+
+  .element-sidebar__nav {
+    padding: 16px 12px;
+  }
+
+  .element-sidebar__footer {
+    padding: 16px 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .element-sidebar {
+    top: 60px;
+    height: calc(100vh - 60px);
+    width: 280px;
+    max-width: 90vw;
+  }
+
+  .element-sidebar__header {
+    padding: 20px 16px 14px;
+  }
+
+  .element-sidebar__nav {
+    padding: 14px 10px;
+  }
+
+  .element-sidebar__link {
+    padding: 12px 14px;
+    font-size: 0.65rem;
+  }
+
+  .element-sidebar__icon {
+    width: 26px;
+    height: 26px;
+  }
+
+  .element-sidebar__icon-svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .element-sidebar__footer {
+    padding: 14px 16px;
+  }
+
+  .element-sidebar__status-text {
+    font-size: 0.55rem;
+  }
+}
+
+/* ========================================
+ * NAVBAR / TOPBAR MENU MOBILE
+ * ======================================== */
+@media (max-width: 768px) {
+  .topbar__nav {
+    position: relative;
+  }
+
+  .topbar__toggle {
+    display: flex !important;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+  }
+
+  .topbar__toggle span {
+    display: block;
+    width: 22px;
+    height: 2px;
+    background: #e9f2fb;
+    border-radius: 1px;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+  }
+
+  .topbar__menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    display: none;
+    flex-direction: column;
+    min-width: 200px;
+    max-width: 85vw;
+    padding: 12px;
+    background: rgba(8, 18, 30, 0.98);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(12px);
+    z-index: 150;
+  }
+
+  .topbar__menu.is-open {
+    display: flex;
+  }
+
+  .topbar__menu li {
+    width: 100%;
+  }
+
+  .topbar__link {
+    display: block;
+    width: 100%;
+    padding: 12px 16px;
+    color: var(--muted);
+    font: 0.7rem 'DM Mono', monospace;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-decoration: none;
+    border-radius: 8px;
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+
+  .topbar__link:hover,
+  .topbar__link.is-active {
+    background: rgba(125, 227, 255, 0.12);
+    color: #e9f2fb;
+  }
+
+  .topbar__link.is-active {
+    border-left: 3px solid var(--cyan);
+  }
+}
+
+@media (min-width: 769px) {
+  .topbar__toggle {
+    display: none !important;
+  }
+
+  .topbar__menu {
+    display: flex !important;
+    position: static;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    padding: 0;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+
+  .topbar__menu li {
+    width: auto;
+  }
+}
+
+/* ========================================
+ * CONTAINER QUERIES (where supported)
+ * ======================================== */
+@container (max-width: 480px) {
+  .metric-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@container (max-width: 360px) {
+  .metric-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ========================================
+ * PRINT STYLES
+ * ======================================== */
+@media print {
+  .topbar,
+  .element-sidebar,
+  .dashboard-sidebar__toggle-mobile,
+  .topbar__toggle,
+  .analyze-button,
+  .button,
+  .loader,
+  .suggestions,
+  .map-overlay,
+  .map-caption,
+  .control-bar,
+  .footer-note {
+    display: none !important;
+  }
+
+  .dashboard {
+    width: 100%;
+    padding: 0;
+  }
+
+  .dashboard-layout {
+    display: block;
+  }
+
+  .dashboard-main {
+    width: 100%;
+    padding: 0;
+  }
+
+  .panel,
+  .card {
+    break-inside: avoid;
+    box-shadow: none;
+    border: 1px solid #ccc;
+  }
+
+  .metric-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+
+  body {
+    background: white;
+    color: black;
+  }
+
+  :root {
+    --navy: #07111e;
+    --panel: #0c1a2b;
+    --line: rgba(0, 0, 0, 0.12);
+    --muted: #666;
+    --cyan: #007acc;
+    --purple: #6a4c9c;
+  }
+}
+
+/* ========================================
+ * REDUCED MOTION
+ * ======================================== */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ========================================
+ * HIGH CONTRAST
+ * ======================================== */
+@media (prefers-contrast: high) {
+  :root {
+    --line: rgba(159, 194, 226, 0.3);
+    --muted: #a8c0d8;
+  }
+
+  .panel,
+  .card,
+  .metric-card {
+    border-width: 2px;
+  }
+
+  .button {
+    border-width: 2px;
+  }
+
+  .element-sidebar__link {
+    border-width: 1px;
+  }
+
+  .element-sidebar__link.is-active {
+    border-left-width: 4px;
+  }
+}
+
+/* ========================================
+ * FOCUS VISIBLE POLYFILL
+ * ======================================== */
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+:focus-visible {
+  outline: none;
+}
+
+/* ========================================
+ * UTILITY CLASSES
+ * ======================================== */
+.text-truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.flex-wrap {
+  flex-wrap: wrap;
+}
+
+.no-horizontal-scroll {
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
+.touch-target {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+/* Ensure all interactive elements have minimum touch target */
+button,
+a,
+input[type="button"],
+input[type="submit"],
+input[type="reset"],
+select,
+.summary {
+  min-height: 44px;
+}
+
+@media (max-width: 480px) {
+  button,
+  a,
+  input[type="button"],
+  input[type="submit"],
+  input[type="reset"],
+  select,
+  .summary {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}

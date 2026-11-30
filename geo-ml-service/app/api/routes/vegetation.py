@@ -50,11 +50,10 @@ router = APIRouter(prefix="/api/v1/vegetation", tags=["vegetation"])
 SEARCH_TIERS: list[dict[str, Any]] = [
     {"days": 90, "cloud_cover": 20.0},
     {"days": 180, "cloud_cover": 50.0},
-    {"days": 365, "cloud_cover": 80.0},
 ]
 MAX_CLOUD_COVER = 20.0
 SEARCH_DAYS = 90
-REQUEST_TIMEOUT_SECONDS = 30
+REQUEST_TIMEOUT_SECONDS = 20
 COLLECTION = "sentinel-2-l2a"
 PUBLIC_STAC_URL = "https://earth-search.aws.element84.com/v1/search"
 SOURCE_KEY = "_earth_geointelligence_source"
