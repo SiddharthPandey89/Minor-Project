@@ -71,18 +71,20 @@ const parseRetryAfterMs = (response) => {
 
 // --- Provider: Open-Meteo (primary, no key required) ---
 const fetchOpenMeteo = async ({ latitude, longitude, source }) => {
+  // Use Asia/Kolkata timezone for proper day alignment in India
+  const TIMEZONE = 'Asia/Kolkata';
   const url = new URL(OPEN_METEO_URL);
   url.search = new URLSearchParams({
     latitude: String(latitude),
     longitude: String(longitude),
     current: 'temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,wind_direction_10m,cloud_cover,pressure_msl,weather_code',
     daily: 'temperature_2m_max,temperature_2m_min,precipitation_sum,uv_index_max,weather_code,precipitation_probability_max',
-    timezone: 'UTC',
+    timezone: TIMEZONE,
     forecast_days: '7',
   });
 
   externalWeatherCallCount += 1;
-  console.log(`[Weather][${INSTANCE_ID}] Open-Meteo call #${externalWeatherCallCount} source=${source} lat=${latitude} lon=${longitude}`);
+  console.log(`[Weather][${INSTANCE_ID}] Open-Meteo call #${externalWeatherCallCount} source=${source} lat=${latitude} lon=${longitude} tz=${TIMEZONE}`);
 
   let response;
   try {
@@ -119,6 +121,16 @@ const fetchOpenMeteo = async ({ latitude, longitude, source }) => {
     throw createServiceError('Open-Meteo returned incomplete response.', 502, { provider: 'open-meteo' });
   }
 
+  // Validate we have at least some daily data
+  const dailyTime = daily.time || [];
+  const forecastDaysReceived = dailyTime.length;
+  if (forecastDaysReceived === 0) {
+    throw createServiceError('Open-Meteo returned no daily forecast data.', 502, { provider: 'open-meteo' });
+  }
+  if (forecastDaysReceived < 7) {
+    console.warn(`[Weather][${INSTANCE_ID}] Open-Meteo returned only ${forecastDaysReceived} forecast days (expected 7)`);
+  }
+
   return {
     region: { name: '', latitude, longitude },
     analysis: {
@@ -133,7 +145,7 @@ const fetchOpenMeteo = async ({ latitude, longitude, source }) => {
         weatherCode: current.weather_code != null ? requireNumber(current.weather_code, 'weather_code') : null,
       },
       daily: {
-        time: daily.time || [],
+        time: dailyTime,
         maximumTemperature: daily.temperature_2m_max || [],
         minimumTemperature: daily.temperature_2m_min || [],
         precipitation: daily.precipitation_sum || [],
@@ -158,6 +170,8 @@ const fetchOpenMeteo = async ({ latitude, longitude, source }) => {
     },
     dataProvider: 'Open-Meteo',
     retrievedAt: new Date().toISOString(),
+    forecastDaysReceived,
+    timezone: TIMEZONE,
   };
 };
 

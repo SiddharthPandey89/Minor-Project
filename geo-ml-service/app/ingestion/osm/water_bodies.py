@@ -6,13 +6,17 @@ reservoirs, canals, etc.) within a bounding box around the target coordinates.
 
 from __future__ import annotations
 
+import logging
 import os
 import time
+import random
 import threading
 from typing import Any
 from dataclasses import dataclass
 
 from ..registry import BoundingBox, IngestionResult, InvalidQueryError, request_form
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -66,8 +70,11 @@ class OverpassClient:
         *,
         endpoint: str | None = None,
         user_agent: str | None = None,
-        min_interval_seconds: float = 1.0,
+        min_interval_seconds: float = 5.0,
         timeout_seconds: int = 60,
+        max_retries: int = 3,
+        base_backoff_seconds: float = 2.0,
+        max_backoff_seconds: float = 60.0,
     ) -> None:
         self.endpoint = (
             endpoint
@@ -75,14 +82,19 @@ class OverpassClient:
             or self.DEFAULT_ENDPOINTS[0]
         ).strip()
         self.user_agent = (
-            user_agent or os.getenv("OVERPASS_USER_AGENT", "")
+            user_agent or os.getenv("OVERPASS_USER_AGENT", "PANCHTATVA/1.0 (+https://panchtatva-frontend.onrender.com)")
         ).strip()
         if min_interval_seconds < 1.0:
             raise InvalidQueryError("Overpass interval must be at least 1 second for the public service.")
         self.min_interval_seconds = min_interval_seconds
         self.timeout_seconds = timeout_seconds
+        self.max_retries = max_retries
+        self.base_backoff_seconds = base_backoff_seconds
+        self.max_backoff_seconds = max_backoff_seconds
         self._lock = threading.Lock()
         self._last_request = 0.0
+        self._consecutive_429 = 0
+        self._circuit_open_until = 0.0
 
     @property
     def provider_name(self) -> str:
@@ -250,6 +262,40 @@ class OverpassClient:
         c = 2 * atan2(sqrt(a), sqrt(1 - a))
         return R * c
 
+    def _parse_retry_after(self, response_headers: dict) -> float | None:
+        """Parse Retry-After header from response. Returns seconds as float."""
+        retry_after = response_headers.get("retry-after") or response_headers.get("Retry-After")
+        if not retry_after:
+            return None
+        try:
+            # Could be seconds (integer) or HTTP-date
+            return float(retry_after)
+        except ValueError:
+            # Try parsing as HTTP-date
+            try:
+                from email.utils import parsedate_to_datetime
+                retry_date = parsedate_to_datetime(retry_after)
+                return max(0.0, (retry_date.timestamp() - time.time()))
+            except Exception:
+                return None
+
+    def _calculate_backoff(self, attempt: int, retry_after: float | None) -> float:
+        """Calculate backoff with exponential backoff + jitter, respecting Retry-After."""
+        if retry_after is not None:
+            # Use Retry-After as minimum, add jitter
+            return min(retry_after + random.uniform(0, 2.0), self.max_backoff_seconds)
+        # Exponential backoff: base * 2^attempt + jitter
+        backoff = self.base_backoff_seconds * (2 ** attempt)
+        backoff = min(backoff, self.max_backoff_seconds)
+        return backoff + random.uniform(0, backoff * 0.25)
+
+    def _try_next_endpoint(self) -> None:
+        """Rotate to next endpoint in the list."""
+        current_idx = self.DEFAULT_ENDPOINTS.index(self.endpoint) if self.endpoint in self.DEFAULT_ENDPOINTS else 0
+        next_idx = (current_idx + 1) % len(self.DEFAULT_ENDPOINTS)
+        self.endpoint = self.DEFAULT_ENDPOINTS[next_idx]
+        logger.info("Overpass: rotating to endpoint %s", self.endpoint)
+
     def query_water_bodies(
         self,
         *,
@@ -284,65 +330,121 @@ class OverpassClient:
 
         query = self._build_query(bbox)
 
-        with self._lock:
-            wait = self.min_interval_seconds - (time.monotonic() - self._last_request)
-            if wait > 0:
-                time.sleep(wait)
+        last_exception = None
+        
+        for attempt in range(self.max_retries + 1):
+            # Check circuit breaker
+            now = time.monotonic()
+            if now < self._circuit_open_until:
+                wait_time = self._circuit_open_until - now
+                logger.warning("Overpass circuit breaker open, waiting %.1fs", wait_time)
+                time.sleep(wait_time)
 
-            try:
-                payload, source_url = request_form(
-                    self.endpoint,
-                    provider=self.provider_name,
-                    form_data={"data": query},
-                    headers={
-                        "User-Agent": self.user_agent or "Terraxx/1.0",
-                    },
-                    timeout=self.timeout_seconds,
-                    retries=2,
-                )
-                self._last_request = time.monotonic()
-            except Exception as exc:
-                raise InvalidQueryError(f"Overpass API request failed: {exc}") from exc
+            with self._lock:
+                wait = self.min_interval_seconds - (time.monotonic() - self._last_request)
+                if wait > 0:
+                    time.sleep(wait)
 
-        if not isinstance(payload, dict) or not isinstance(payload.get("elements"), list):
-            raise InvalidQueryError("Overpass API returned an invalid response.")
+                try:
+                    payload, source_url = request_form(
+                        self.endpoint,
+                        provider=self.provider_name,
+                        form_data={"data": query},
+                        headers={
+                            "User-Agent": self.user_agent,
+                        },
+                        timeout=self.timeout_seconds,
+                        retries=0,  # We handle retries ourselves
+                    )
+                    self._last_request = time.monotonic()
+                    self._consecutive_429 = 0  # Reset on success
+                    
+                    if not isinstance(payload, dict) or not isinstance(payload.get("elements"), list):
+                        raise InvalidQueryError("Overpass API returned an invalid response.")
 
-        elements = payload["elements"]
-        water_bodies = self._parse_elements(elements, latitude, longitude)
+                    elements = payload["elements"]
+                    water_bodies = self._parse_elements(elements, latitude, longitude)
 
-        # Sort by distance and limit results
-        water_bodies.sort(key=lambda wb: wb.distance_km or float("inf"))
-        water_bodies = water_bodies[:max_results]
+                    # Sort by distance and limit results
+                    water_bodies.sort(key=lambda wb: wb.distance_km or float("inf"))
+                    water_bodies = water_bodies[:max_results]
 
-        # Convert to serializable dicts
-        records = [
-            {
-                "id": wb.id,
-                "type": wb.type,
-                "name": wb.name,
-                "water_type": wb.water_type,
-                "latitude": wb.latitude,
-                "longitude": wb.longitude,
-                "distance_km": round(wb.distance_km, 3) if wb.distance_km is not None else None,
-                "area_sqm": wb.area_sqm,
-                "tags": wb.tags,
-            }
-            for wb in water_bodies
-        ]
+                    # Convert to serializable dicts
+                    records = [
+                        {
+                            "id": wb.id,
+                            "type": wb.type,
+                            "name": wb.name,
+                            "water_type": wb.water_type,
+                            "latitude": wb.latitude,
+                            "longitude": wb.longitude,
+                            "distance_km": round(wb.distance_km, 3) if wb.distance_km is not None else None,
+                            "area_sqm": wb.area_sqm,
+                            "tags": wb.tags,
+                        }
+                        for wb in water_bodies
+                    ]
 
-        return IngestionResult(
-            provider=self.provider_name,
-            resource_type="osm-water-bodies",
-            records=tuple(records),
-            source_url=source_url,
-            metadata={
-                "query_center": {"latitude": latitude, "longitude": longitude},
-                "radius_km": radius_km,
-                "total_found": len(water_bodies),
-                "attribution": "© OpenStreetMap contributors",
-                "license": "ODbL 1.0",
-            },
-        )
+                    return IngestionResult(
+                        provider=self.provider_name,
+                        resource_type="osm-water-bodies",
+                        records=tuple(records),
+                        source_url=source_url,
+                        metadata={
+                            "query_center": {"latitude": latitude, "longitude": longitude},
+                            "radius_km": radius_km,
+                            "total_found": len(water_bodies),
+                            "attribution": "© OpenStreetMap contributors",
+                            "license": "ODbL 1.0",
+                        },
+                    )
+
+                except Exception as exc:
+                    self._last_request = time.monotonic()
+                    last_exception = exc
+                    
+                    # Check if it's a 429 error (rate limited)
+                    error_msg = str(exc).lower()
+                    is_429 = "429" in error_msg or "rate limit" in error_msg or "too many requests" in error_msg
+                    
+                    if is_429:
+                        self._consecutive_429 += 1
+                        logger.warning("Overpass 429 received (attempt %d/%d, consecutive=%d)", 
+                                     attempt + 1, self.max_retries + 1, self._consecutive_429)
+                        
+                        # Try to parse Retry-After from exception if available
+                        retry_after = None
+                        if hasattr(exc, 'response') and hasattr(exc.response, 'headers'):
+                            retry_after = self._parse_retry_after(dict(exc.response.headers))
+                        
+                        # If we've hit 429 multiple times, open circuit breaker
+                        if self._consecutive_429 >= 2:
+                            circuit_duration = min(60 * self._consecutive_429, 300)  # 2-5 minutes
+                            self._circuit_open_until = time.monotonic() + circuit_duration
+                            logger.warning("Overpass circuit breaker opened for %.1fs", circuit_duration)
+                        
+                        # Rotate endpoint on 429
+                        if attempt < self.max_retries:
+                            self._try_next_endpoint()
+                        
+                        if attempt < self.max_retries:
+                            backoff = self._calculate_backoff(attempt, retry_after)
+                            logger.info("Overpass: backing off for %.1fs before retry", backoff)
+                            time.sleep(backoff)
+                            continue
+                    
+                    # For non-429 errors or exhausted retries, raise
+                    if attempt >= self.max_retries:
+                        break
+                    
+                    # For other errors, brief backoff and retry
+                    backoff = self._calculate_backoff(attempt, None)
+                    logger.warning("Overpass error (attempt %d/%d): %s, backing off %.1fs", 
+                                 attempt + 1, self.max_retries + 1, exc, backoff)
+                    time.sleep(backoff)
+
+        # All retries exhausted
+        raise InvalidQueryError(f"Overpass API request failed after {self.max_retries + 1} attempts: {last_exception}") from last_exception
 
 
 __all__ = ["OverpassClient", "WaterBody"]

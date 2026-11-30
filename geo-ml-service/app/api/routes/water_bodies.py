@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import math
+import time
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
@@ -16,12 +17,17 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.ingestion.osm.water_bodies import OverpassClient
 from app.intelligence.registry import CoverageRule, ProviderInfo, provider_registry
+from app.intelligence.evidence import REASON_RATE_LIMITED
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/v1/water", tags=["water"])
 
 # Global coverage (OSM has global coverage)
 EXCLUDE_POLAR = CoverageRule(min_latitude=-85, max_latitude=85)
+
+# Cache TTL: 30 minutes for water bodies (OSM data doesn't change frequently)
+CACHE_TTL_SECONDS = 1800
+_water_bodies_cache: dict[str, tuple[WaterBodiesResponse, float]] = {}
 
 # Provider registration
 provider_registry.register(
@@ -83,6 +89,23 @@ class WaterBodiesResponse(BaseModel):
     license: str = "ODbL 1.0"
 
 
+def _cache_key(latitude: float, longitude: float, radius_km: float) -> str:
+    return f"water_bodies|{latitude:.4f}|{longitude:.4f}|{radius_km:.1f}"
+
+
+def _get_cached(key: str) -> WaterBodiesResponse | None:
+    if key in _water_bodies_cache:
+        response, timestamp = _water_bodies_cache[key]
+        if time.time() - timestamp < CACHE_TTL_SECONDS:
+            return response
+        del _water_bodies_cache[key]
+    return None
+
+
+def _set_cached(key: str, response: WaterBodiesResponse) -> None:
+    _water_bodies_cache[key] = (response, time.time())
+
+
 @router.post(
     "/nearby-bodies",
     response_model=WaterBodiesResponse,
@@ -101,17 +124,14 @@ async def get_nearby_water_bodies(
     Returns feature names (where available), types, coordinates, and distances
     from the query point.
     """
-    # Simple in-memory cache key
-    key = f"water_bodies|{request.latitude:.4f}|{request.longitude:.4f}|{request.radius_km}"
+    key = _cache_key(request.latitude, request.longitude, request.radius_km)
 
-    # Check cache (simple dict-based, 5 min TTL)
-    if not hasattr(get_nearby_water_bodies, "_cache"):
-        get_nearby_water_bodies._cache = {}
-    if not request.bypass_cache and key in get_nearby_water_bodies._cache:
-        cached_entry = get_nearby_water_bodies._cache[key]
-        import time
-        if time.time() - cached_entry["timestamp"] < 300:  # 5 minutes
-            return cached_entry["response"]
+    # Check cache (30 min TTL)
+    if not request.bypass_cache:
+        cached = _get_cached(key)
+        if cached is not None:
+            logger.info("Water bodies cache hit for %s", key)
+            return cached
 
     client = OverpassClient()
     try:
@@ -123,8 +143,36 @@ async def get_nearby_water_bodies(
             max_results=request.max_results,
         )
     except Exception as exc:
-        logger.exception("Overpass query failed for %s, %s", request.latitude, request.longitude)
-        raise HTTPException(status_code=503, detail=f"Overpass API query failed: {exc}")
+        error_msg = str(exc).lower()
+        is_429 = "429" in error_msg or "rate limit" in error_msg or "too many requests" in error_msg
+        logger.warning("Overpass query failed for %s, %s: %s (429=%s)", 
+                      request.latitude, request.longitude, exc, is_429)
+        
+        # Return graceful degradation response instead of 503
+        unavailable_reason = (
+            f"Overpass API rate limited. Please try again later. ({exc})"
+            if is_429
+            else f"Overpass API query failed: {exc}"
+        )
+        return WaterBodiesResponse(
+            data_available=False,
+            region={
+                "latitude": request.latitude,
+                "longitude": request.longitude,
+                "search_radius_km": request.radius_km,
+            },
+            water_bodies=None,
+            total_found=0,
+            search_radius_km=request.radius_km,
+            confidence=None,
+            confidence_note=(
+                f"Queried OpenStreetMap via Overpass API within {request.radius_km} km radius. "
+                "Results represent mapped features in OSM, not necessarily current water presence. "
+                "Unnamed features are included. Data may be incomplete or outdated. "
+                "Source: © OpenStreetMap contributors (ODbL 1.0)."
+            ),
+            unavailable_reason=unavailable_reason,
+        )
 
     records = result.records
     water_bodies = [
@@ -162,11 +210,7 @@ async def get_nearby_water_bodies(
     )
 
     # Cache the response
-    import time
-    get_nearby_water_bodies._cache[key] = {
-        "response": response,
-        "timestamp": time.time(),
-    }
+    _set_cached(key, response)
 
     return response
 

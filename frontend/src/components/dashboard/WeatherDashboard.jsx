@@ -364,7 +364,7 @@ const WeatherDashboard = ({
   );
 };
 
-const WeatherForecast = ({ daily, units, isHi, t }) => {
+const WeatherForecast = ({ daily, units, isHi, t, forecastDaysReceived, timezone }) => {
   if (!daily) return null;
   
   const days = 7;
@@ -394,6 +394,9 @@ const WeatherForecast = ({ daily, units, isHi, t }) => {
     });
   }
   
+  const actualDays = forecastData.length;
+  const showLimitationNotice = actualDays < days;
+  
   return (
     <Card className="weather-forecast-card" padding={true}>
       <Card.Header>
@@ -401,7 +404,22 @@ const WeatherForecast = ({ daily, units, isHi, t }) => {
           <p className="eyebrow">{isHi ? '७-दिन पूर्वानुमान' : '7-DAY FORECAST'}</p>
           <h3>{isHi ? 'मौसम पूर्वानुमान' : 'Weather Forecast'}</h3>
         </div>
-        <span className="map-badge">{tempUnit} · {precipUnit}</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <span className="map-badge">{tempUnit} · {precipUnit}</span>
+          {showLimitationNotice && (
+            <span style={{ 
+              fontSize: '0.65rem', 
+              color: '#ffc864', 
+              background: 'rgba(255,200,100,0.15)', 
+              border: '1px solid rgba(255,200,100,0.3)',
+              borderRadius: 12,
+              padding: '2px 8px',
+              fontFamily: '\'DM Mono\', monospace'
+            }}>
+              {actualDays} of {days} days
+            </span>
+          )}
+        </div>
       </Card.Header>
       <Card.Body style={{ padding: '16px 0 0' }}>
         <div style={{ display: 'grid', gridTemplateColumns: `repeat(${forecastData.length}, 1fr)`, gap: '12px', overflowX: 'auto', paddingBottom: '8px' }}>
@@ -451,6 +469,16 @@ const WeatherForecast = ({ daily, units, isHi, t }) => {
             </div>
           ))}
         </div>
+        {showLimitationNotice && (
+          <div style={{ marginTop: '12px', padding: '10px 12px', background: 'rgba(255,200,100,0.1)', border: '1px solid rgba(255,200,100,0.2)', borderRadius: 8, fontSize: '0.7rem', color: '#ffc864' }}>
+            <strong>{isHi ? 'सीमा: ' : 'Limitation: '}</strong>
+            {isHi 
+              ? `Open-Meteo से केवल ${actualDays} दिनों का पूर्वानुमान प्राप्त हुआ (७ दिनों का अनुरोध किया गया था)।`
+              : `Only ${actualDays} forecast days received from Open-Meteo (7 requested).`
+            }
+            {timezone && <span style={{ marginLeft: '8px', fontFamily: '\'DM Mono\', monospace' }}>Timezone: {timezone}</span>}
+          </div>
+        )}
       </Card.Body>
     </Card>
   );

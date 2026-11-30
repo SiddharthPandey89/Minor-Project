@@ -116,7 +116,14 @@ export default function SkyPage() {
                   <>
                     <WeatherDashboard weather={weather} currentLanguage={currentLanguage} isHi={isHi} t={t} />
                     <TemperatureChart analysis={weather} />
-                    <WeatherForecast daily={weather?.analysis?.daily} units={weather?.units} isHi={isHi} t={t} />
+                    <WeatherForecast 
+                      daily={weather?.analysis?.daily} 
+                      units={weather?.units} 
+                      isHi={isHi} 
+                      t={t}
+                      forecastDaysReceived={weather?.forecastDaysReceived}
+                      timezone={weather?.timezone}
+                    />
                     <div className="provenance dashboard-provenance">
                       <div><span className="provenance__label">{isHi ? 'क्षेत्र' : 'REGION'}</span><strong>{weather.region?.name || '—'}</strong></div>
                       <div><span className="provenance__label">{isHi ? 'डेटा प्रदाता' : 'DATA PROVIDER'}</span><strong>{weather.dataProvider || '—'}</strong></div>
