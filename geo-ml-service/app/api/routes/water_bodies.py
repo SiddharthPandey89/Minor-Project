@@ -134,13 +134,62 @@ async def get_nearby_water_bodies(
             return cached
 
     client = OverpassClient()
+    
+    # Check circuit breaker before attempting query
+    if client.is_circuit_open:
+        wait_remaining = client.circuit_open_remaining
+        logger.warning("Overpass circuit breaker open, %.1fs remaining", wait_remaining)
+        return WaterBodiesResponse(
+            data_available=False,
+            region={
+                "latitude": request.latitude,
+                "longitude": request.longitude,
+                "search_radius_km": request.radius_km,
+            },
+            water_bodies=None,
+            total_found=0,
+            search_radius_km=request.radius_km,
+            confidence=None,
+            confidence_note=(
+                f"Queried OpenStreetMap via Overpass API within {request.radius_km} km radius. "
+                "Results represent mapped features in OSM, not necessarily current water presence. "
+                "Unnamed features are included. Data may be incomplete or outdated. "
+                "Source: © OpenStreetMap contributors (ODbL 1.0)."
+            ),
+            unavailable_reason=f"Overpass API circuit breaker open (rate limited). Retry after {int(wait_remaining)} seconds.",
+        )
+    
     try:
-        result = await asyncio.to_thread(
-            client.query_water_bodies,
-            latitude=request.latitude,
-            longitude=request.longitude,
-            radius_km=request.radius_km,
-            max_results=request.max_results,
+        result = await asyncio.wait_for(
+            asyncio.to_thread(
+                client.query_water_bodies,
+                latitude=request.latitude,
+                longitude=request.longitude,
+                radius_km=request.radius_km,
+                max_results=request.max_results,
+            ),
+            timeout=25.0,  # Hard timeout to prevent hanging
+        )
+    except asyncio.TimeoutError:
+        logger.error("Overpass query timed out for %s, %s", request.latitude, request.longitude)
+        return WaterBodiesResponse(
+            data_available=False,
+            region={
+                "latitude": request.latitude,
+                "longitude": request.longitude,
+                "search_radius_km": request.radius_km,
+            },
+            water_bodies=None,
+            total_found=0,
+            search_radius_km=request.radius_km,
+            confidence=None,
+            confidence_note=(
+                f"Queried OpenStreetMap via Overpass API within {request.radius_km} km radius. "
+                "Results represent mapped features in OSM, not necessarily current water presence. "
+                "Unnamed features are included. Data may be incomplete or outdated. "
+                "Source: © OpenStreetMap contributors (ODbL 1.0)."
+            ),
+            unavailable_reason="Overpass API query timed out after 25s. Service may be rate limited.",
         )
     except Exception as exc:
         error_msg = str(exc).lower()

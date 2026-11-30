@@ -102,6 +102,16 @@ class OverpassClient:
     def provider_name(self) -> str:
         return "openstreetmap-overpass"
 
+    @property
+    def is_circuit_open(self) -> bool:
+        """Check if circuit breaker is currently open."""
+        return time.monotonic() < self._circuit_open_until
+
+    @property
+    def circuit_open_remaining(self) -> float:
+        """Get remaining seconds until circuit breaker closes."""
+        return max(0.0, self._circuit_open_until - time.monotonic())
+
     def _build_query(self, bbox: BoundingBox) -> str:
         """Build Overpass QL query for water features in bounding box."""
         bbox_str = f"{bbox.south},{bbox.west},{bbox.north},{bbox.east}"
