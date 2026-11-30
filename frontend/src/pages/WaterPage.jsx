@@ -9,7 +9,7 @@ import { getTranslation } from '../utils/i18n.js';
 export default function WaterPage() {
   const { state, dispatch } = useAppStore();
   const currentLanguage = state.ui?.language || 'en';
-  const t = (key) => getTranslation(key, currentLanguage);
+  const t = (key, interpolations) => getTranslation(key, currentLanguage, interpolations);
   const isHi = currentLanguage === 'hi';
 
   const selectedRegion = state.selectedRegion;

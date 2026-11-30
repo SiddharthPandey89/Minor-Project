@@ -43,7 +43,7 @@ const toLocation = (result) => ({
 export default function EarthPage() {
   const { state, dispatch } = useAppStore();
   const currentLanguage = state.ui?.language || 'en';
-  const t = (key) => getTranslation(key, currentLanguage);
+  const t = (key, interpolations) => getTranslation(key, currentLanguage, interpolations);
   const isHi = currentLanguage === 'hi';
   const location = useLocation();
 

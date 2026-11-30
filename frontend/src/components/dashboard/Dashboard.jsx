@@ -35,7 +35,7 @@ const Dashboard = ({
 }) => {
   const { state } = useAppStore();
   const currentLanguage = state.ui?.language || 'en';
-  const t = (key) => getTranslation(key, currentLanguage);
+  const t = (key, interpolations) => getTranslation(key, currentLanguage, interpolations);
   const vegetation = habitability?.availableIndicators?.vegetation;
   const soil = habitability?.availableIndicators?.soilQuality;
   const soilUnavailable = habitability?.unavailableIndicators?.soilQuality;

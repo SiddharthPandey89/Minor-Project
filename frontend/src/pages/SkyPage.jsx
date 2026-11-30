@@ -13,7 +13,7 @@ import { getTranslation } from '../utils/i18n.js';
 export default function SkyPage() {
   const { state, dispatch } = useAppStore();
   const currentLanguage = state.ui?.language || 'en';
-  const t = (key) => getTranslation(key, currentLanguage);
+  const t = (key, interpolations) => getTranslation(key, currentLanguage, interpolations);
   const isHi = currentLanguage === 'hi';
 
   const [sidebarOpen, setSidebarOpen] = useState(true);

@@ -31,7 +31,7 @@ const inputStyle = {
 const History = () => {
   const { state } = useAppStore();
   const currentLanguage = state.ui?.language || 'en';
-  const t = (key) => getTranslation(key, currentLanguage);
+  const t = (key, interpolations) => getTranslation(key, currentLanguage, interpolations);
   const [lat, setLat] = useState('23.2599');
   const [lon, setLon] = useState('77.4126');
   const [startDate, setStartDate] = useState('2024-01-01');

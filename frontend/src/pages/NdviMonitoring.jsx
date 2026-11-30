@@ -24,7 +24,7 @@ const Tip = ({ text }) => (
 const NdviMonitoring = () => {
   const { state } = useAppStore();
   const currentLanguage = state.ui?.language || 'en';
-  const t = (key) => getTranslation(key, currentLanguage);
+  const t = (key, interpolations) => getTranslation(key, currentLanguage, interpolations);
   const [lat, setLat] = useState('');
   const [lon, setLon] = useState('');
   const [startDate, setStartDate] = useState('2025-06-01');
