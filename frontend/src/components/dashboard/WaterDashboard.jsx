@@ -116,29 +116,29 @@ const RainfallInsight = ({ historical, forecast, isHi, t }) => {
       insights.push({
         icon: Sun,
         color: '#ffd700',
-        title: t('water.insight.noRain.title'),
-        description: t('water.insight.noRain.desc'),
+        title: t('water.insights.noRain.title'),
+        description: t('water.insights.noRain.desc'),
       });
     } else if (histRainyDays <= 3) {
       insights.push({
         icon: Droplet,
         color: '#3498db',
-        title: t('water.insight.littleRain.title'),
-        description: t('water.insight.littleRain.desc', { days: histRainyDays, total: histTotal.toFixed(1) }),
+        title: t('water.insights.littleRain.title'),
+        description: t('water.insights.littleRain.desc', { days: histRainyDays, total: histTotal.toFixed(1) }),
       });
     } else if (histRainyDays >= 15) {
       insights.push({
         icon: CloudRain,
         color: '#3498db',
-        title: t('water.insight.frequentRain.title'),
-        description: t('water.insight.frequentRain.desc', { days: histRainyDays }),
+        title: t('water.insights.frequentRain.title'),
+        description: t('water.insights.frequentRain.desc', { days: histRainyDays }),
       });
     } else {
       insights.push({
         icon: Droplet,
         color: '#3498db',
-        title: t('water.insight.moderateRain.title'),
-        description: t('water.insight.moderateRain.desc', { days: histRainyDays, total: histTotal.toFixed(1) }),
+        title: t('water.insights.moderateRain.title'),
+        description: t('water.insights.moderateRain.desc', { days: histRainyDays, total: histTotal.toFixed(1) }),
       });
     }
 
@@ -146,8 +146,8 @@ const RainfallInsight = ({ historical, forecast, isHi, t }) => {
       insights.push({
         icon: AlertTriangle,
         color: '#ff9d4d',
-        title: t('water.insight.heavyDay.title'),
-        description: t('water.insight.heavyDay.desc', { date: histMaxDay.date, amount: histMaxDay.precipitation.toFixed(1) }),
+        title: t('water.insights.heavyDay.title'),
+        description: t('water.insights.heavyDay.desc', { date: histMaxDay.date, amount: histMaxDay.precipitation.toFixed(1) }),
       });
     }
   }
@@ -157,22 +157,22 @@ const RainfallInsight = ({ historical, forecast, isHi, t }) => {
       insights.push({
         icon: Sun,
         color: '#ffd700',
-        title: t('water.insight.noRainForecast.title'),
-        description: t('water.insight.noRainForecast.desc'),
+        title: t('water.insights.noRainForecast.title'),
+        description: t('water.insights.noRainForecast.desc'),
       });
     } else if (fcRainyDays <= 2) {
       insights.push({
         icon: CloudRain,
         color: '#1abc9c',
-        title: t('water.insight.lightForecast.title'),
-        description: t('water.insight.lightForecast.desc', { days: fcRainyDays }),
+        title: t('water.insights.lightForecast.title'),
+        description: t('water.insights.lightForecast.desc', { days: fcRainyDays }),
       });
     } else {
       insights.push({
         icon: CloudRain,
         color: '#1abc9c',
-        title: t('water.insight.significantForecast.title'),
-        description: t('water.insight.significantForecast.desc', { days: fcRainyDays, total: fcTotal.toFixed(1) }),
+        title: t('water.insights.significantForecast.title'),
+        description: t('water.insights.significantForecast.desc', { days: fcRainyDays, total: fcTotal.toFixed(1) }),
       });
     }
 
@@ -180,8 +180,8 @@ const RainfallInsight = ({ historical, forecast, isHi, t }) => {
       insights.push({
         icon: AlertTriangle,
         color: '#ff6b6b',
-        title: t('water.insight.heavyForecastDay.title'),
-        description: t('water.insight.heavyForecastDay.desc', { date: fcMaxDay.date, amount: fcMaxDay.precipitation.toFixed(1) }),
+        title: t('water.insights.heavyForecastDay.title'),
+        description: t('water.insights.heavyForecastDay.desc', { date: fcMaxDay.date, amount: fcMaxDay.precipitation.toFixed(1) }),
       });
     }
   }

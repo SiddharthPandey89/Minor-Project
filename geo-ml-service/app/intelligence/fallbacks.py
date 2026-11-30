@@ -74,7 +74,7 @@ class SoilGridsRestAdapter:
     name = "ISRIC SoilGrids REST"
     url = "https://rest.isric.org/soilgrids/v2.0/properties/query"
     host = "rest.isric.org"
-    timeout = 15.0
+    timeout = 30.0
 
     def query(
         self,
@@ -199,7 +199,7 @@ class SoilGridsWcsAdapter:
     name = "ISRIC SoilGrids WCS"
     base = "https://maps.isric.org/mapserv"
     host = "maps.isric.org"
-    timeout = 30.0
+    timeout = 60.0
     version = "1.0.0"
     format = "GEOTIFF_INT16"
     crs = "urn:ogc:def:crs:EPSG::4326"

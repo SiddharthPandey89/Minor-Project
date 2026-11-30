@@ -53,7 +53,7 @@ SEARCH_TIERS: list[dict[str, Any]] = [
 ]
 MAX_CLOUD_COVER = 20.0
 SEARCH_DAYS = 90
-REQUEST_TIMEOUT_SECONDS = 20
+REQUEST_TIMEOUT_SECONDS = 60
 COLLECTION = "sentinel-2-l2a"
 PUBLIC_STAC_URL = "https://earth-search.aws.element84.com/v1/search"
 SOURCE_KEY = "_earth_geointelligence_source"
