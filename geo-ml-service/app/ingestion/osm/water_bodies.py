@@ -45,6 +45,8 @@ class OverpassClient:
         "https://overpass-api.de/api/interpreter",
         "https://overpass.kumi.systems/api/interpreter",
         "https://overpass.openstreetmap.ru/api/interpreter",
+        "https://overpass-api.de/api/interpreter",  # duplicate for extra rotation
+        "https://overpass.openstreetmap.fr/api/interpreter",
     ]
 
     # Water-related OSM tags to query
@@ -72,9 +74,9 @@ class OverpassClient:
         user_agent: str | None = None,
         min_interval_seconds: float = 5.0,
         timeout_seconds: int = 60,
-        max_retries: int = 3,
-        base_backoff_seconds: float = 2.0,
-        max_backoff_seconds: float = 60.0,
+        max_retries: int = 5,
+        base_backoff_seconds: float = 5.0,
+        max_backoff_seconds: float = 120.0,
     ) -> None:
         self.endpoint = (
             endpoint
@@ -419,7 +421,8 @@ class OverpassClient:
                         
                         # If we've hit 429 multiple times, open circuit breaker
                         if self._consecutive_429 >= 2:
-                            circuit_duration = min(60 * self._consecutive_429, 300)  # 2-5 minutes
+                            # Longer cooldown for Render IPs which are heavily rate limited
+                            circuit_duration = min(60 * self._consecutive_429 * 2, 600)  # 4-10 minutes
                             self._circuit_open_until = time.monotonic() + circuit_duration
                             logger.warning("Overpass circuit breaker opened for %.1fs", circuit_duration)
                         

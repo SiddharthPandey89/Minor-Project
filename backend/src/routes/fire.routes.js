@@ -48,9 +48,9 @@ router.post('/active', validateFireRequest, async (req, res) => {
     });
     sendSuccess(res, result);
   } catch (error) {
-    const statusCode = Number.isInteger(error?.statusCode) && error.statusCode >= 400 && error.statusCode <= 599 ? error.statusCode : 500;
-    const message = statusCode === 500 ? 'Unable to complete active fire analysis request.' : error.message || 'Active fire analysis request failed.';
-    console.error('Active fire analysis request failed:', error.message);
+    const statusCode = (typeof error?.statusCode === 'number' && Number.isInteger(error.statusCode) && error.statusCode >= 400 && error.statusCode <= 599) ? error.statusCode : 500;
+    const message = error?.message || (statusCode === 500 ? 'Unable to complete active fire analysis request.' : 'Active fire analysis request failed.');
+    console.error('Active fire analysis request failed:', { message: error?.message, statusCode: error?.statusCode, stack: error?.stack });
     sendError(res, message, statusCode);
   }
 });
@@ -69,9 +69,9 @@ router.post('/risk', validateFireRequest, async (req, res) => {
     });
     sendSuccess(res, result);
   } catch (error) {
-    const statusCode = Number.isInteger(error?.statusCode) && error.statusCode >= 400 && error.statusCode <= 599 ? error.statusCode : 500;
-    const message = statusCode === 500 ? 'Unable to complete fire risk analysis request.' : error.message || 'Fire risk analysis request failed.';
-    console.error('Fire risk analysis request failed:', error.message);
+    const statusCode = (typeof error?.statusCode === 'number' && Number.isInteger(error.statusCode) && error.statusCode >= 400 && error.statusCode <= 599) ? error.statusCode : 500;
+    const message = error?.message || (statusCode === 500 ? 'Unable to complete fire risk analysis request.' : 'Fire risk analysis request failed.');
+    console.error('Fire risk analysis request failed:', { message: error?.message, statusCode: error?.statusCode, stack: error?.stack });
     sendError(res, message, statusCode);
   }
 });
@@ -88,9 +88,9 @@ router.post('/history', validateFireRequest, async (req, res) => {
     });
     sendSuccess(res, result);
   } catch (error) {
-    const statusCode = Number.isInteger(error?.statusCode) && error.statusCode >= 400 && error.statusCode <= 599 ? error.statusCode : 500;
-    const message = statusCode === 500 ? 'Unable to complete fire history analysis request.' : error.message || 'Fire history analysis request failed.';
-    console.error('Fire history analysis request failed:', error.message);
+    const statusCode = (typeof error?.statusCode === 'number' && Number.isInteger(error.statusCode) && error.statusCode >= 400 && error.statusCode <= 599) ? error.statusCode : 500;
+    const message = error?.message || (statusCode === 500 ? 'Unable to complete fire history analysis request.' : 'Fire history analysis request failed.');
+    console.error('Fire history analysis request failed:', { message: error?.message, statusCode: error?.statusCode, stack: error?.stack });
     sendError(res, message, statusCode);
   }
 });
@@ -105,9 +105,9 @@ router.post('/burned-area', validateFireRequest, async (req, res) => {
     });
     sendSuccess(res, result);
   } catch (error) {
-    const statusCode = Number.isInteger(error?.statusCode) && error.statusCode >= 400 && error.statusCode <= 599 ? error.statusCode : 500;
-    const message = statusCode === 500 ? 'Unable to complete burned area analysis request.' : error.message || 'Burned area analysis request failed.';
-    console.error('Burned area analysis request failed:', error.message);
+    const statusCode = (typeof error?.statusCode === 'number' && Number.isInteger(error.statusCode) && error.statusCode >= 400 && error.statusCode <= 599) ? error.statusCode : 500;
+    const message = error?.message || (statusCode === 500 ? 'Unable to complete burned area analysis request.' : 'Burned area analysis request failed.');
+    console.error('Burned area analysis request failed:', { message: error?.message, statusCode: error?.statusCode, stack: error?.stack });
     sendError(res, message, statusCode);
   }
 });
@@ -123,9 +123,9 @@ router.post('/weather', validateFireRequest, async (req, res) => {
     });
     sendSuccess(res, result);
   } catch (error) {
-    const statusCode = Number.isInteger(error?.statusCode) && error.statusCode >= 400 && error.statusCode <= 599 ? error.statusCode : 500;
-    const message = statusCode === 500 ? 'Unable to complete fire weather analysis request.' : error.message || 'Fire weather analysis request failed.';
-    console.error('Fire weather analysis request failed:', error.message);
+    const statusCode = (typeof error?.statusCode === 'number' && Number.isInteger(error.statusCode) && error.statusCode >= 400 && error.statusCode <= 599) ? error.statusCode : 500;
+    const message = error?.message || (statusCode === 500 ? 'Unable to complete fire weather analysis request.' : 'Fire weather analysis request failed.');
+    console.error('Fire weather analysis request failed:', { message: error?.message, statusCode: error?.statusCode, stack: error?.stack });
     sendError(res, message, statusCode);
   }
 });

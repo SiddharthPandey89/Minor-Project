@@ -127,7 +127,7 @@ const postJson = async (url, body, { serviceName = 'ML service', timeoutMs = ML_
   throw lastError || createServiceError(`${serviceName} request failed.`, 502);
 };
 
-const CACHE_TTL_MS = 300000; // 5 minutes
+const CACHE_TTL_MS = 3600000; // 60 minutes
 const waterSurfaceCache = new Map();
 const waterBodiesCache = new Map();
 const inFlightRequests = new Map();

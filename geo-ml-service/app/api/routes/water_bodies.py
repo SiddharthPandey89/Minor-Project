@@ -25,8 +25,8 @@ router = APIRouter(prefix="/api/v1/water", tags=["water"])
 # Global coverage (OSM has global coverage)
 EXCLUDE_POLAR = CoverageRule(min_latitude=-85, max_latitude=85)
 
-# Cache TTL: 30 minutes for water bodies (OSM data doesn't change frequently)
-CACHE_TTL_SECONDS = 1800
+# Cache TTL: 60 minutes for water bodies (OSM data doesn't change frequently)
+CACHE_TTL_SECONDS = 3600
 _water_bodies_cache: dict[str, tuple[WaterBodiesResponse, float]] = {}
 
 # Provider registration
