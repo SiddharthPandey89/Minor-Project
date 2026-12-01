@@ -198,7 +198,7 @@ const fetchOpenMeteoAirQuality = async ({ latitude, longitude, source }) => {
     longitude: String(longitude),
     hourly: 'pm10,pm2_5,carbon_monoxide,nitrogen_dioxide,sulphur_dioxide,ozone',
     timezone: 'UTC',
-    forecast_days: '14',
+    forecast_days: '7',
   });
 
   externalWeatherCallCount += 1;
@@ -341,7 +341,7 @@ const fetchOpenMeteoAirQuality = async ({ latitude, longitude, source }) => {
 
   const dailyForecast = Array.from(dailyMap.values())
     .sort((a, b) => a.date.localeCompare(b.date))
-    .slice(0, 14);
+    .slice(0, 7);
 
   return {
     region: { name: '', latitude, longitude },
