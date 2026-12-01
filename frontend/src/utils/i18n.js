@@ -234,7 +234,7 @@ const translations = {
       historicalPrecipitation: 'Historical Precipitation',
       forecastPrecipitation: 'Forecast Precipitation',
       historicalPeriod: 'Historical Period (30 Days)',
-      forecastPeriod: 'Forecast Period (7 Days)',
+      forecastPeriod: 'Forecast Period (14 Days)',
       totalPrecipitation: 'Total Precipitation',
       avgDailyPrecipitation: 'Avg Daily Precipitation',
       rainyDays: 'Rainy Days',
@@ -254,7 +254,7 @@ const translations = {
       // Enhanced Water Dashboard
       analysis: 'WATER ANALYSIS',
       precipitationAnalysisTitle: 'Precipitation Analysis',
-      introDescription: 'View historical (30-day) and forecast (7-day) precipitation data for the selected location.',
+      introDescription: 'View historical (30-day) and forecast (14-day) precipitation data for the selected location.',
       selectedLocation: 'SELECTED LOCATION',
       updated: 'Updated',
       notStarted: 'Precipitation Analysis Not Started',
@@ -277,10 +277,10 @@ const translations = {
         noteDesc: 'Showing {days} days of historical data with {rainyDays} rainy days and {total} mm total precipitation.',
       },
       forecast: {
-        title: 'Forecast Rainfall (7 Days)',
-        subtitle: 'Daily precipitation forecast for the next 7 days',
-        chartTitle: 'Forecast Precipitation (7 Days)',
-        chartSubtitle: 'Daily precipitation forecast for the next 7 days',
+        title: 'Forecast Rainfall (14 Days)',
+        subtitle: 'Daily precipitation forecast for the next 14 days',
+        chartTitle: 'Forecast Precipitation (14 Days)',
+        chartSubtitle: 'Daily precipitation forecast for the next 14 days',
         note: 'Forecast data from Open-Meteo',
         noteDesc: 'Showing {days} days of forecast data with {rainyDays} expected rainy days and {total} mm total expected precipitation.',
       },
@@ -311,11 +311,11 @@ const translations = {
         },
         noRainForecast: {
           title: 'No Rain Expected',
-          desc: 'No rainfall is forecast for the next 7 days.',
+          desc: 'No rainfall is forecast for the next 14 days.',
         },
         lightForecast: {
           title: 'Light Rain Forecast',
-          desc: 'Light rain expected on {days} of the next 7 days.',
+          desc: 'Light rain expected on {days} of the next 14 days.',
         },
         significantForecast: {
           title: 'Significant Rain Forecast',
@@ -1014,7 +1014,7 @@ const translations = {
       historicalPrecipitation: 'ऐतिहासिक वर्षा',
       forecastPrecipitation: 'पूर्वानुमान वर्षा',
       historicalPeriod: 'ऐतिहासिक अवधि (३० दिन)',
-      forecastPeriod: 'पूर्वानुमान अवधि (७ दिन)',
+      forecastPeriod: 'पूर्वानुमान अवधि (१४ दिन)',
       totalPrecipitation: 'कुल वर्षा',
       avgDailyPrecipitation: 'औसत दैनिक वर्षा',
       rainyDays: 'वर्षा वाले दिन',
@@ -1034,7 +1034,7 @@ const translations = {
       // Enhanced Water Dashboard
       analysis: 'जल विश्लेषण',
       precipitationAnalysisTitle: 'वर्षा विश्लेषण',
-      introDescription: 'चयनित स्थान के लिए ऐतिहासिक (३०-दिन) और पूर्वानुमान (७-दिन) वर्षा डेटा देखें।',
+      introDescription: 'चयनित स्थान के लिए ऐतिहासिक (३०-दिन) और पूर्वानुमान (१४-दिन) वर्षा डेटा देखें।',
       selectedLocation: 'चयनित स्थान',
       updated: 'अद्यतन',
       notStarted: 'वर्षा विश्लेषण प्रारंभ नहीं हुआ',
@@ -1057,10 +1057,10 @@ const translations = {
         noteDesc: '{days} दिनों का ऐतिहासिक डेटा दिखा रहा है जिसमें {rainyDays} वर्षा वाले दिन और {total} मिमी कुल वर्षा है।',
       },
       forecast: {
-        title: 'पूर्वानुमान वर्षा (७ दिन)',
-        subtitle: 'अगले ७ दिनों का दैनिक वर्षा पूर्वानुमान',
-        chartTitle: 'पूर्वानुमान वर्षा (७ दिन)',
-        chartSubtitle: 'अगले ७ दिनों का दैनिक वर्षा पूर्वानुमान',
+        title: 'पूर्वानुमान वर्षा (१४ दिन)',
+        subtitle: 'अगले १४ दिनों का दैनिक वर्षा पूर्वानुमान',
+        chartTitle: 'पूर्वानुमान वर्षा (१४ दिन)',
+        chartSubtitle: 'अगले १४ दिनों का दैनिक वर्षा पूर्वानुमान',
         note: 'Open-Meteo से पूर्वानुमान डेटा',
         noteDesc: '{days} दिनों का पूर्वानुमान डेटा दिखा रहा है जिसमें {rainyDays} अपेक्षित वर्षा वाले दिन और {total} मिमी कुल अपेक्षित वर्षा है।',
       },
@@ -1091,11 +1091,11 @@ const translations = {
         },
         noRainForecast: {
           title: 'कोई वर्षा अपेक्षित नहीं',
-          desc: 'अगले ७ दिनों के लिए कोई वर्षा पूर्वानुमान नहीं है।',
+          desc: 'अगले १४ दिनों के लिए कोई वर्षा पूर्वानुमान नहीं है।',
         },
         lightForecast: {
           title: 'हल्की वर्षा पूर्वानुमान',
-          desc: 'अगले ७ दिनों में {days} दिन हल्की वर्षा अपेक्षित है।',
+          desc: 'अगले १४ दिनों में {days} दिन हल्की वर्षा अपेक्षित है।',
         },
         significantForecast: {
           title: 'महत्वपूर्ण वर्षा पूर्वानुमान',
