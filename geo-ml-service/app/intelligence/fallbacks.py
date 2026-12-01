@@ -74,7 +74,7 @@ class SoilGridsRestAdapter:
     name = "ISRIC SoilGrids REST"
     url = "https://rest.isric.org/soilgrids/v2.0/properties/query"
     host = "rest.isric.org"
-    timeout = 30.0
+    timeout = 15.0  # Reduced from 30s to 15s
 
     def query(
         self,
@@ -199,7 +199,7 @@ class SoilGridsWcsAdapter:
     name = "ISRIC SoilGrids WCS"
     base = "https://maps.isric.org/mapserv"
     host = "maps.isric.org"
-    timeout = 60.0
+    timeout = 30.0  # Reduced from 60s to 30s
     version = "1.0.0"
     format = "GEOTIFF_INT16"
     crs = "urn:ogc:def:crs:EPSG::4326"
@@ -343,7 +343,7 @@ class OpenLandMapAdapter:
     name = "OpenLandMap"
     url = "https://api.openlandmap.org/query/point"
     host = "api.openlandmap.org"
-    timeout = 8.0
+    timeout = 5.0  # Reduced from 8s to 5s
 
     # OpenLandMap collection names for soil properties
     COLLECTIONS = {

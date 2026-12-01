@@ -72,11 +72,11 @@ class OverpassClient:
         *,
         endpoint: str | None = None,
         user_agent: str | None = None,
-        min_interval_seconds: float = 5.0,
-        timeout_seconds: int = 60,
-        max_retries: int = 5,
-        base_backoff_seconds: float = 5.0,
-        max_backoff_seconds: float = 120.0,
+        min_interval_seconds: float = 3.0,
+        timeout_seconds: int = 90,
+        max_retries: int = 7,
+        base_backoff_seconds: float = 3.0,
+        max_backoff_seconds: float = 60.0,
     ) -> None:
         self.endpoint = (
             endpoint
@@ -430,9 +430,9 @@ class OverpassClient:
                             retry_after = self._parse_retry_after(dict(exc.response.headers))
                         
                         # If we've hit 429 multiple times, open circuit breaker
-                        if self._consecutive_429 >= 2:
-                            # Longer cooldown for Render IPs which are heavily rate limited
-                            circuit_duration = min(60 * self._consecutive_429 * 2, 600)  # 4-10 minutes
+                        if self._consecutive_429 >= 3:
+                            # Shorter cooldown for Render IPs which are heavily rate limited
+                            circuit_duration = min(30 * self._consecutive_429, 180)  # 1.5-9 minutes
                             self._circuit_open_until = time.monotonic() + circuit_duration
                             logger.warning("Overpass circuit breaker opened for %.1fs", circuit_duration)
                         

@@ -168,7 +168,7 @@ async def get_nearby_water_bodies(
                 radius_km=request.radius_km,
                 max_results=request.max_results,
             ),
-            timeout=25.0,  # Hard timeout to prevent hanging
+            timeout=45.0,  # Increased from 25s to 45s to allow retries
         )
     except asyncio.TimeoutError:
         logger.error("Overpass query timed out for %s, %s", request.latitude, request.longitude)
@@ -189,7 +189,7 @@ async def get_nearby_water_bodies(
                 "Unnamed features are included. Data may be incomplete or outdated. "
                 "Source: © OpenStreetMap contributors (ODbL 1.0)."
             ),
-            unavailable_reason="Overpass API query timed out after 25s. Service may be rate limited.",
+            unavailable_reason="Overpass API query timed out. Service may be rate limited or overloaded.",
         )
     except Exception as exc:
         error_msg = str(exc).lower()
