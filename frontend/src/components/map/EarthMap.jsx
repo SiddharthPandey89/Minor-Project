@@ -61,7 +61,7 @@ export default function EarthMap({ selectedLocation, onSelect, language = 'en' }
       center={[20, 0]}
       zoom={2}
       minZoom={1}
-      maxZoom={23}
+      maxZoom={24}
       scrollWheelZoom
       wheelDebounceTime={40}
       wheelPxPerZoomLevel={60}
@@ -84,7 +84,7 @@ export default function EarthMap({ selectedLocation, onSelect, language = 'en' }
             attribution="&copy; OpenStreetMap contributors"
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
             maxNativeZoom={19}
-            maxZoom={23}
+            maxZoom={24}
           />
         </LayersControl.BaseLayer>
         <LayersControl.BaseLayer name={satelliteLabel}>
@@ -94,14 +94,14 @@ export default function EarthMap({ selectedLocation, onSelect, language = 'en' }
               attribution={ESRI_ATTRIBUTION}
               url={SATELLITE_URL}
               maxNativeZoom={23}
-              maxZoom={23}
+              maxZoom={24}
             />
             <TileLayer
               className="satellite-label-tile"
               attribution={ESRI_ATTRIBUTION}
               url={PLACE_LABELS_URL}
               maxNativeZoom={23}
-              maxZoom={23}
+              maxZoom={24}
               opacity={1}
             />
             <TileLayer
@@ -109,7 +109,7 @@ export default function EarthMap({ selectedLocation, onSelect, language = 'en' }
               attribution={ESRI_ATTRIBUTION}
               url={TRANSPORT_LABELS_URL}
               maxNativeZoom={23}
-              maxZoom={23}
+              maxZoom={24}
               opacity={0.9}
             />
           </LayerGroup>

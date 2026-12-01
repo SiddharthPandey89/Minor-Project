@@ -38,13 +38,15 @@ function RegionPreviewMap({ boundary }) {
       center={[20, 0]}
       zoom={2}
       minZoom={1}
-      maxZoom={14}
+      maxZoom={20}
       scrollWheelZoom={false}
       style={{ width: '100%', height: '100%' }}
     >
       <TileLayer
         attribution="&copy; OpenStreetMap contributors"
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        maxNativeZoom={19}
+        maxZoom={20}
       />
       <GeoJSON
         data={boundary}
