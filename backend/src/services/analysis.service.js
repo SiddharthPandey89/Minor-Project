@@ -2,7 +2,9 @@ const OPEN_METEO_URL = 'https://api.open-meteo.com/v1/forecast';
 const OPEN_METEO_AIR_QUALITY_URL = 'https://air-quality-api.open-meteo.com/v1/air-quality';
 const WEATHERAPI_URL = 'https://api.weatherapi.com/v1/current.json';
 const OPENWEATHER_URL = 'https://api.openweathermap.org/data/2.5/weather';
-const REQUEST_TIMEOUT_MS = 10000;
+const REQUEST_TIMEOUT_MS = 15000;
+const OPEN_METEO_MAX_RETRIES = 5;
+const OPEN_METEO_BASE_BACKOFF_MS = 2000;
 
 const WEATHER_CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes
 const weatherCache = new Map();
@@ -101,65 +103,107 @@ const fetchOpenMeteo = async ({ latitude, longitude, source }) => {
   externalWeatherCallCount += 1;
   console.log(`[Weather][${INSTANCE_ID}] Open-Meteo call #${externalWeatherCallCount} source=${source} lat=${latitude} lon=${longitude} tz=${TIMEZONE} forecast_days=14`);
 
-  let response;
-  try {
-    response = await fetch(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
-  } catch (error) {
-    const msg = error.name === 'TimeoutError' ? 'Weather data request timed out.' : 'Unable to connect to weather provider.';
-    throw createServiceError(msg, error.name === 'TimeoutError' ? 504 : 503, { provider: 'open-meteo' });
-  }
+  let lastError;
+  for (let attempt = 0; attempt <= OPEN_METEO_MAX_RETRIES; attempt++) {
+    let response;
+    try {
+      response = await fetch(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+    } catch (error) {
+      const msg = error.name === 'TimeoutError' ? 'Weather data request timed out.' : 'Unable to connect to weather provider.';
+      lastError = createServiceError(msg, error.name === 'TimeoutError' ? 504 : 503, { provider: 'open-meteo' });
+      if (attempt < OPEN_METEO_MAX_RETRIES) {
+        const backoff = OPEN_METEO_BASE_BACKOFF_MS * Math.pow(2, attempt);
+        console.warn(`[Weather][${INSTANCE_ID}] Open-Meteo attempt ${attempt + 1} failed, retrying in ${backoff}ms: ${error.message}`);
+        await new Promise(r => setTimeout(r, backoff));
+        continue;
+      }
+      throw lastError;
+    }
 
-  console.log(`[Weather][${INSTANCE_ID}] Open-Meteo status=${response.status} source=${source}`);
+    console.log(`[Weather][${INSTANCE_ID}] Open-Meteo status=${response.status} source=${source} attempt=${attempt + 1}`);
 
-  if (response.status === 429) {
-    const retryAfterMs = parseRetryAfterMs(response);
-    let body = '';
-    try { body = await response.text(); } catch { body = '<unreadable>'; }
-    console.warn(`[Weather][${INSTANCE_ID}] Open-Meteo 429 source=${source} Retry-After=${response.headers?.get?.('retry-after') ?? 'none'} body=${body.slice(0, 300)}`);
-    throw createServiceError('Open-Meteo rate limited (HTTP 429).', 429, { provider: 'open-meteo', retryAfterMs });
-  }
+    if (response.status === 429) {
+      const retryAfterMs = parseRetryAfterMs(response);
+      let body = '';
+      try { body = await response.text(); } catch { body = '<unreadable>'; }
+      console.warn(`[Weather][${INSTANCE_ID}] Open-Meteo 429 source=${source} attempt=${attempt + 1} Retry-After=${response.headers?.get?.('retry-after') ?? 'none'} body=${body.slice(0, 300)}`);
+      
+      if (attempt < OPEN_METEO_MAX_RETRIES) {
+        const backoff = retryAfterMs > 0 ? retryAfterMs : OPEN_METEO_BASE_BACKOFF_MS * Math.pow(2, attempt);
+        console.log(`[Weather][${INSTANCE_ID}] Backing off for ${backoff}ms before retry`);
+        await new Promise(r => setTimeout(r, backoff));
+        continue;
+      }
+      lastError = createServiceError('Open-Meteo rate limited (HTTP 429).', 429, { provider: 'open-meteo', retryAfterMs });
+      throw lastError;
+    }
 
-  if (!response.ok) {
-    throw createServiceError(`Open-Meteo returned HTTP ${response.status}.`, response.status >= 500 ? 502 : response.status, { provider: 'open-meteo' });
-  }
+    if (!response.ok) {
+      lastError = createServiceError(`Open-Meteo returned HTTP ${response.status}.`, response.status >= 500 ? 502 : response.status, { provider: 'open-meteo' });
+      if (attempt < OPEN_METEO_MAX_RETRIES && response.status >= 500) {
+        const backoff = OPEN_METEO_BASE_BACKOFF_MS * Math.pow(2, attempt);
+        console.warn(`[Weather][${INSTANCE_ID}] Open-Meteo ${response.status}, retrying in ${backoff}ms`);
+        await new Promise(r => setTimeout(r, backoff));
+        continue;
+      }
+      throw lastError;
+    }
 
-  let payload;
-  try { payload = await response.json(); } catch {
-    throw createServiceError('Open-Meteo returned invalid JSON.', 502, { provider: 'open-meteo' });
-  }
+    let payload;
+    try { payload = await response.json(); } catch {
+      lastError = createServiceError('Open-Meteo returned invalid JSON.', 502, { provider: 'open-meteo' });
+      if (attempt < OPEN_METEO_MAX_RETRIES) {
+        const backoff = OPEN_METEO_BASE_BACKOFF_MS * Math.pow(2, attempt);
+        await new Promise(r => setTimeout(r, backoff));
+        continue;
+      }
+      throw lastError;
+    }
 
-  const current = payload?.current;
-  const daily = payload?.daily;
-  const cu = payload?.current_units || {};
-  const du = payload?.daily_units || {};
-  if (!current || !daily) {
-    throw createServiceError('Open-Meteo returned incomplete response.', 502, { provider: 'open-meteo' });
-  }
+    const current = payload?.current;
+    const daily = payload?.daily;
+    const cu = payload?.current_units || {};
+    const du = payload?.daily_units || {};
+    if (!current || !daily) {
+      lastError = createServiceError('Open-Meteo returned incomplete response.', 502, { provider: 'open-meteo' });
+      if (attempt < OPEN_METEO_MAX_RETRIES) {
+        const backoff = OPEN_METEO_BASE_BACKOFF_MS * Math.pow(2, attempt);
+        await new Promise(r => setTimeout(r, backoff));
+        continue;
+      }
+      throw lastError;
+    }
 
-  // Validate we have at least some daily data
-  const dailyTime = daily.time || [];
-  const forecastDaysReceived = dailyTime.length;
-  if (forecastDaysReceived === 0) {
-    throw createServiceError('Open-Meteo returned no daily forecast data.', 502, { provider: 'open-meteo' });
-  }
-  if (forecastDaysReceived < 14) {
-    console.warn(`[Weather][${INSTANCE_ID}] Open-Meteo returned only ${forecastDaysReceived} forecast days (expected 14)`);
-  }
+    // Validate we have at least some daily data
+    const dailyTime = daily.time || [];
+    const forecastDaysReceived = dailyTime.length;
+    if (forecastDaysReceived === 0) {
+      lastError = createServiceError('Open-Meteo returned no daily forecast data.', 502, { provider: 'open-meteo' });
+      if (attempt < OPEN_METEO_MAX_RETRIES) {
+        const backoff = OPEN_METEO_BASE_BACKOFF_MS * Math.pow(2, attempt);
+        await new Promise(r => setTimeout(r, backoff));
+        continue;
+      }
+      throw lastError;
+    }
+    if (forecastDaysReceived < 14) {
+      console.warn(`[Weather][${INSTANCE_ID}] Open-Meteo returned only ${forecastDaysReceived} forecast days (expected 14)`);
+    }
 
-  return {
-    region: { name: '', latitude, longitude },
-    analysis: {
-      current: {
-        temperature: requireNumber(current.temperature_2m, 'temperature_2m'),
-        relativeHumidity: requireNumber(current.relative_humidity_2m, 'relative_humidity_2m'),
-        precipitation: requireNumber(current.precipitation, 'precipitation'),
-        windSpeed: requireNumber(current.wind_speed_10m, 'wind_speed_10m'),
-        windDirection: current.wind_direction_10m != null ? requireNumber(current.wind_direction_10m, 'wind_direction_10m') : null,
-        cloudCover: current.cloud_cover != null ? requireNumber(current.cloud_cover, 'cloud_cover') : null,
-        pressure: current.pressure_msl != null ? requireNumber(current.pressure_msl, 'pressure_msl') : null,
-        weatherCode: current.weather_code != null ? requireNumber(current.weather_code, 'weather_code') : null,
-      },
-      daily: {
+    return {
+      region: { name: '', latitude, longitude },
+      analysis: {
+        current: {
+          temperature: requireNumber(current.temperature_2m, 'temperature_2m'),
+          relativeHumidity: requireNumber(current.relative_humidity_2m, 'relative_humidity_2m'),
+          precipitation: requireNumber(current.precipitation, 'precipitation'),
+          windSpeed: requireNumber(current.wind_speed_10m, 'wind_speed_10m'),
+          windDirection: current.wind_direction_10m != null ? requireNumber(current.wind_direction_10m, 'wind_direction_10m') : null,
+          cloudCover: current.cloud_cover != null ? requireNumber(current.cloud_cover, 'cloud_cover') : null,
+          pressure: current.pressure_msl != null ? requireNumber(current.pressure_msl, 'pressure_msl') : null,
+          weatherCode: current.weather_code != null ? requireNumber(current.weather_code, 'weather_code') : null,
+        },
+        daily: {
         time: dailyTime,
         maximumTemperature: daily.temperature_2m_max || [],
         minimumTemperature: daily.temperature_2m_min || [],
@@ -204,25 +248,75 @@ const fetchOpenMeteoAirQuality = async ({ latitude, longitude, source }) => {
   externalWeatherCallCount += 1;
   console.log(`[AirQuality][${INSTANCE_ID}] Open-Meteo Air Quality call #${externalWeatherCallCount} source=${source} lat=${latitude} lon=${longitude}`);
 
-  let response;
-  try {
-    response = await fetch(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
-  } catch (error) {
-    const msg = error.name === 'TimeoutError' ? 'Air quality data request timed out.' : 'Unable to connect to air quality provider.';
-    throw createServiceError(msg, error.name === 'TimeoutError' ? 504 : 503, { provider: 'open-meteo-air-quality' });
-  }
+  let lastError;
+  for (let attempt = 0; attempt <= OPEN_METEO_MAX_RETRIES; attempt++) {
+    let response;
+    try {
+      response = await fetch(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+    } catch (error) {
+      const msg = error.name === 'TimeoutError' ? 'Air quality data request timed out.' : 'Unable to connect to air quality provider.';
+      lastError = createServiceError(msg, error.name === 'TimeoutError' ? 504 : 503, { provider: 'open-meteo-air-quality' });
+      if (attempt < OPEN_METEO_MAX_RETRIES) {
+        const backoff = OPEN_METEO_BASE_BACKOFF_MS * Math.pow(2, attempt);
+        console.warn(`[AirQuality][${INSTANCE_ID}] Open-Meteo AQ attempt ${attempt + 1} failed, retrying in ${backoff}ms: ${error.message}`);
+        await new Promise(r => setTimeout(r, backoff));
+        continue;
+      }
+      throw lastError;
+    }
 
-  console.log(`[AirQuality][${INSTANCE_ID}] Open-Meteo Air Quality status=${response.status} source=${source}`);
+    console.log(`[AirQuality][${INSTANCE_ID}] Open-Meteo Air Quality status=${response.status} source=${source} attempt=${attempt + 1}`);
 
-  if (response.status === 429) {
-    const retryAfterMs = parseRetryAfterMs(response);
-    let body = '';
-    try { body = await response.text(); } catch { body = '<unreadable>'; }
-    console.warn(`[AirQuality][${INSTANCE_ID}] Open-Meteo Air Quality 429 source=${source} Retry-After=${response.headers?.get?.('retry-after') ?? 'none'} body=${body.slice(0, 300)}`);
-    throw createServiceError('Open-Meteo Air Quality rate limited (HTTP 429).', 429, { provider: 'open-meteo-air-quality', retryAfterMs });
-  }
+    if (response.status === 429) {
+      const retryAfterMs = parseRetryAfterMs(response);
+      let body = '';
+      try { body = await response.text(); } catch { body = '<unreadable>'; }
+      console.warn(`[AirQuality][${INSTANCE_ID}] Open-Meteo Air Quality 429 source=${source} attempt=${attempt + 1} Retry-After=${response.headers?.get?.('retry-after') ?? 'none'} body=${body.slice(0, 300)}`);
+      
+      if (attempt < OPEN_METEO_MAX_RETRIES) {
+        const backoff = retryAfterMs > 0 ? retryAfterMs : OPEN_METEO_BASE_BACKOFF_MS * Math.pow(2, attempt);
+        console.log(`[AirQuality][${INSTANCE_ID}] Backing off for ${backoff}ms before retry`);
+        await new Promise(r => setTimeout(r, backoff));
+        continue;
+      }
+      lastError = createServiceError('Open-Meteo Air Quality rate limited (HTTP 429).', 429, { provider: 'open-meteo-air-quality', retryAfterMs });
+      throw lastError;
+    }
 
-  if (!response.ok) {
+    if (!response.ok) {
+      lastError = createServiceError(`Open-Meteo Air Quality returned HTTP ${response.status}.`, response.status >= 500 ? 502 : response.status, { provider: 'open-meteo-air-quality' });
+      if (attempt < OPEN_METEO_MAX_RETRIES && response.status >= 500) {
+        const backoff = OPEN_METEO_BASE_BACKOFF_MS * Math.pow(2, attempt);
+        console.warn(`[AirQuality][${INSTANCE_ID}] Open-Meteo AQ ${response.status}, retrying in ${backoff}ms`);
+        await new Promise(r => setTimeout(r, backoff));
+        continue;
+      }
+      throw lastError;
+    }
+
+    let payload;
+    try { payload = await response.json(); } catch {
+      lastError = createServiceError('Open-Meteo Air Quality returned invalid JSON.', 502, { provider: 'open-meteo-air-quality' });
+      if (attempt < OPEN_METEO_MAX_RETRIES) {
+        const backoff = OPEN_METEO_BASE_BACKOFF_MS * Math.pow(2, attempt);
+        await new Promise(r => setTimeout(r, backoff));
+        continue;
+      }
+      throw lastError;
+    }
+
+    const hourly = payload?.hourly;
+    const hu = payload?.hourly_units || {};
+
+    if (!hourly || !hourly.time || !Array.isArray(hourly.time)) {
+      lastError = createServiceError('Open-Meteo Air Quality returned incomplete response.', 502, { provider: 'open-meteo-air-quality' });
+      if (attempt < OPEN_METEO_MAX_RETRIES) {
+        const backoff = OPEN_METEO_BASE_BACKOFF_MS * Math.pow(2, attempt);
+        await new Promise(r => setTimeout(r, backoff));
+        continue;
+      }
+      throw lastError;
+    }
     throw createServiceError(`Open-Meteo Air Quality returned HTTP ${response.status}.`, response.status >= 500 ? 502 : response.status, { provider: 'open-meteo-air-quality' });
   }
 
