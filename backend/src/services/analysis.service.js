@@ -21,6 +21,21 @@ let externalWeatherCallCount = 0;
 const weatherCacheKey = (latitude, longitude) =>
   `weather|${Number(latitude).toFixed(4)}|${Number(longitude).toFixed(4)}`;
 
+// --- Precipitation Cache + dedup ---
+const PRECIP_HISTORICAL_CACHE_TTL_MS = 60 * 60 * 1000; // 60 minutes (historical data is static)
+const PRECIP_FORECAST_CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes (forecast updates)
+
+const precipHistoricalCache = new Map();
+const precipHistoricalInFlight = new Map();
+const precipForecastCache = new Map();
+const precipForecastInFlight = new Map();
+
+const precipHistoricalCacheKey = (latitude, longitude, startDate, endDate) =>
+  `precip-hist|${Number(latitude).toFixed(4)}|${Number(longitude).toFixed(4)}|${startDate}|${endDate}`;
+
+const precipForecastCacheKey = (latitude, longitude) =>
+  `precip-fcst|${Number(latitude).toFixed(4)}|${Number(longitude).toFixed(4)}`;
+
 const createServiceError = (message, statusCode, extra = {}) => {
   const error = new Error(message);
   error.statusCode = statusCode;
@@ -80,11 +95,11 @@ const fetchOpenMeteo = async ({ latitude, longitude, source }) => {
     current: 'temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,wind_direction_10m,cloud_cover,pressure_msl,weather_code',
     daily: 'temperature_2m_max,temperature_2m_min,precipitation_sum,uv_index_max,weather_code,precipitation_probability_max',
     timezone: TIMEZONE,
-    forecast_days: '7',
+    forecast_days: '14',
   });
 
   externalWeatherCallCount += 1;
-  console.log(`[Weather][${INSTANCE_ID}] Open-Meteo call #${externalWeatherCallCount} source=${source} lat=${latitude} lon=${longitude} tz=${TIMEZONE}`);
+  console.log(`[Weather][${INSTANCE_ID}] Open-Meteo call #${externalWeatherCallCount} source=${source} lat=${latitude} lon=${longitude} tz=${TIMEZONE} forecast_days=14`);
 
   let response;
   try {
@@ -127,8 +142,8 @@ const fetchOpenMeteo = async ({ latitude, longitude, source }) => {
   if (forecastDaysReceived === 0) {
     throw createServiceError('Open-Meteo returned no daily forecast data.', 502, { provider: 'open-meteo' });
   }
-  if (forecastDaysReceived < 7) {
-    console.warn(`[Weather][${INSTANCE_ID}] Open-Meteo returned only ${forecastDaysReceived} forecast days (expected 7)`);
+  if (forecastDaysReceived < 14) {
+    console.warn(`[Weather][${INSTANCE_ID}] Open-Meteo returned only ${forecastDaysReceived} forecast days (expected 14)`);
   }
 
   return {
@@ -183,7 +198,7 @@ const fetchOpenMeteoAirQuality = async ({ latitude, longitude, source }) => {
     longitude: String(longitude),
     hourly: 'pm10,pm2_5,carbon_monoxide,nitrogen_dioxide,sulphur_dioxide,ozone',
     timezone: 'UTC',
-    forecast_days: '7',
+    forecast_days: '14',
   });
 
   externalWeatherCallCount += 1;
@@ -326,7 +341,7 @@ const fetchOpenMeteoAirQuality = async ({ latitude, longitude, source }) => {
 
   const dailyForecast = Array.from(dailyMap.values())
     .sort((a, b) => a.date.localeCompare(b.date))
-    .slice(0, 7);
+    .slice(0, 14);
 
   return {
     region: { name: '', latitude, longitude },
@@ -767,6 +782,44 @@ async function getPrecipitationAnalysis({ latitude, longitude } = {}) {
 }
 
 async function fetchHistoricalPrecipitation(latitude, longitude, startDate, endDate) {
+  const key = precipHistoricalCacheKey(latitude, longitude, startDate, endDate);
+
+  // Check cache
+  const cached = precipHistoricalCache.get(key);
+  if (cached && Date.now() - cached.timestamp <= PRECIP_HISTORICAL_CACHE_TTL_MS) {
+    console.log(`[PrecipHist][${INSTANCE_ID}] CACHE HIT key=${key} age=${Date.now() - cached.timestamp}ms`);
+    return cached.value;
+  }
+
+  console.log(`[PrecipHist][${INSTANCE_ID}] CACHE MISS key=${key}`);
+
+  // Check in-flight
+  const inFlight = precipHistoricalInFlight.get(key);
+  if (inFlight) {
+    console.log(`[PrecipHist][${INSTANCE_ID}] IN-FLIGHT DEDUP key=${key}`);
+    return inFlight;
+  }
+
+  const promise = _fetchHistoricalPrecipitationWithRetry(latitude, longitude, startDate, endDate, key)
+    .then((result) => {
+      precipHistoricalCache.set(key, { value: result, timestamp: Date.now() });
+      console.log(`[PrecipHist][${INSTANCE_ID}] CACHE SET key=${key} (cache size=${precipHistoricalCache.size})`);
+      return result;
+    })
+    .catch((error) => {
+      console.error(`[PrecipHist][${INSTANCE_ID}] Fetch failed key=${key} status=${error?.statusCode} message=${error?.message}`);
+      throw error;
+    })
+    .finally(() => {
+      precipHistoricalInFlight.delete(key);
+    });
+
+  precipHistoricalInFlight.set(key, promise);
+  console.log(`[PrecipHist][${INSTANCE_ID}] STARTING new fetch key=${key}`);
+  return promise;
+}
+
+async function _fetchHistoricalPrecipitationWithRetry(latitude, longitude, startDate, endDate, cacheKey) {
   const url = new URL(OPEN_METEO_ARCHIVE_URL);
   url.search = new URLSearchParams({
     latitude: String(latitude),
@@ -777,45 +830,108 @@ async function fetchHistoricalPrecipitation(latitude, longitude, startDate, endD
     timezone: 'UTC',
   });
 
-  let response;
-  try {
-    response = await fetch(url, { signal: AbortSignal.timeout(30000) });
-  } catch (error) {
-    throw createServiceError('Historical precipitation request failed.', 503);
+  const MAX_RETRIES = 3;
+  const BASE_BACKOFF_MS = 2000;
+
+  for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+    let response;
+    try {
+      response = await fetch(url, { signal: AbortSignal.timeout(30000) });
+    } catch (error) {
+      const msg = error.name === 'TimeoutError' ? 'Historical precipitation request timed out.' : 'Unable to connect to precipitation provider.';
+      throw createServiceError(msg, error.name === 'TimeoutError' ? 504 : 503, { provider: 'open-meteo-archive' });
+    }
+
+    console.log(`[PrecipHist][${INSTANCE_ID}] Open-Meteo Archive status=${response.status} attempt=${attempt + 1}`);
+
+    if (response.status === 429) {
+      const retryAfterMs = parseRetryAfterMs(response);
+      let body = '';
+      try { body = await response.text(); } catch { body = '<unreadable>'; }
+      console.warn(`[PrecipHist][${INSTANCE_ID}] Open-Meteo Archive 429 Retry-After=${response.headers?.get?.('retry-after') ?? 'none'} body=${body.slice(0, 300)}`);
+
+      if (attempt < MAX_RETRIES) {
+        const backoff = retryAfterMs ?? (BASE_BACKOFF_MS * Math.pow(2, attempt) + Math.random() * 1000);
+        console.log(`[PrecipHist][${INSTANCE_ID}] Backing off for ${backoff}ms before retry`);
+        await sleep(backoff);
+        continue;
+      }
+      throw createServiceError('Open-Meteo Archive rate limited (HTTP 429).', 429, { provider: 'open-meteo-archive', retryAfterMs });
+    }
+
+    if (!response.ok) {
+      throw createServiceError('Historical precipitation provider returned HTTP ' + response.status + '.', response.status >= 500 ? 502 : response.status);
+    }
+
+    let payload;
+    try {
+      payload = await response.json();
+    } catch {
+      throw createServiceError('Historical precipitation provider returned invalid JSON.', 502);
+    }
+
+    const daily = payload?.daily;
+    if (!daily || !Array.isArray(daily.time)) {
+      throw createServiceError('Historical precipitation provider returned incomplete data.', 502);
+    }
+
+    const entries = daily.time.map((date, i) => ({
+      date,
+      precipitation: daily.precipitation_sum?.[i] ?? null,
+    }));
+
+    return {
+      region: { latitude, longitude },
+      startDate,
+      endDate,
+      daily: entries,
+      dataProvider: 'Open-Meteo Archive',
+      retrievedAt: new Date().toISOString(),
+    };
   }
 
-  if (!response.ok) {
-    throw createServiceError('Historical precipitation provider returned HTTP ' + response.status + '.', response.status >= 500 ? 502 : response.status);
-  }
-
-  let payload;
-  try {
-    payload = await response.json();
-  } catch {
-    throw createServiceError('Historical precipitation provider returned invalid JSON.', 502);
-  }
-
-  const daily = payload?.daily;
-  if (!daily || !Array.isArray(daily.time)) {
-    throw createServiceError('Historical precipitation provider returned incomplete data.', 502);
-  }
-
-  const entries = daily.time.map((date, i) => ({
-    date,
-    precipitation: daily.precipitation_sum?.[i] ?? null,
-  }));
-
-  return {
-    region: { latitude, longitude },
-    startDate,
-    endDate,
-    daily: entries,
-    dataProvider: 'Open-Meteo Archive',
-    retrievedAt: new Date().toISOString(),
-  };
+  throw createServiceError('Historical precipitation request failed after retries.', 503);
 }
 
 async function fetchForecastPrecipitation(latitude, longitude) {
+  const key = precipForecastCacheKey(latitude, longitude);
+
+  // Check cache
+  const cached = precipForecastCache.get(key);
+  if (cached && Date.now() - cached.timestamp <= PRECIP_FORECAST_CACHE_TTL_MS) {
+    console.log(`[PrecipFcst][${INSTANCE_ID}] CACHE HIT key=${key} age=${Date.now() - cached.timestamp}ms`);
+    return cached.value;
+  }
+
+  console.log(`[PrecipFcst][${INSTANCE_ID}] CACHE MISS key=${key}`);
+
+  // Check in-flight
+  const inFlight = precipForecastInFlight.get(key);
+  if (inFlight) {
+    console.log(`[PrecipFcst][${INSTANCE_ID}] IN-FLIGHT DEDUP key=${key}`);
+    return inFlight;
+  }
+
+  const promise = _fetchForecastPrecipitationWithRetry(latitude, longitude, key)
+    .then((result) => {
+      precipForecastCache.set(key, { value: result, timestamp: Date.now() });
+      console.log(`[PrecipFcst][${INSTANCE_ID}] CACHE SET key=${key} (cache size=${precipForecastCache.size})`);
+      return result;
+    })
+    .catch((error) => {
+      console.error(`[PrecipFcst][${INSTANCE_ID}] Fetch failed key=${key} status=${error?.statusCode} message=${error?.message}`);
+      throw error;
+    })
+    .finally(() => {
+      precipForecastInFlight.delete(key);
+    });
+
+  precipForecastInFlight.set(key, promise);
+  console.log(`[PrecipFcst][${INSTANCE_ID}] STARTING new fetch key=${key}`);
+  return promise;
+}
+
+async function _fetchForecastPrecipitationWithRetry(latitude, longitude, cacheKey) {
   const url = new URL(OPEN_METEO_URL);
   url.search = new URLSearchParams({
     latitude: String(latitude),
@@ -825,40 +941,65 @@ async function fetchForecastPrecipitation(latitude, longitude) {
     forecast_days: '7',
   });
 
-  let response;
-  try {
-    response = await fetch(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
-  } catch (error) {
-    throw createServiceError('Forecast precipitation request failed.', 503);
+  const MAX_RETRIES = 3;
+  const BASE_BACKOFF_MS = 2000;
+
+  for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+    let response;
+    try {
+      response = await fetch(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+    } catch (error) {
+      const msg = error.name === 'TimeoutError' ? 'Forecast precipitation request timed out.' : 'Unable to connect to precipitation provider.';
+      throw createServiceError(msg, error.name === 'TimeoutError' ? 504 : 503, { provider: 'open-meteo' });
+    }
+
+    console.log(`[PrecipFcst][${INSTANCE_ID}] Open-Meteo Forecast status=${response.status} attempt=${attempt + 1}`);
+
+    if (response.status === 429) {
+      const retryAfterMs = parseRetryAfterMs(response);
+      let body = '';
+      try { body = await response.text(); } catch { body = '<unreadable>'; }
+      console.warn(`[PrecipFcst][${INSTANCE_ID}] Open-Meteo Forecast 429 Retry-After=${response.headers?.get?.('retry-after') ?? 'none'} body=${body.slice(0, 300)}`);
+
+      if (attempt < MAX_RETRIES) {
+        const backoff = retryAfterMs ?? (BASE_BACKOFF_MS * Math.pow(2, attempt) + Math.random() * 1000);
+        console.log(`[PrecipFcst][${INSTANCE_ID}] Backing off for ${backoff}ms before retry`);
+        await sleep(backoff);
+        continue;
+      }
+      throw createServiceError('Open-Meteo Forecast rate limited (HTTP 429).', 429, { provider: 'open-meteo', retryAfterMs });
+    }
+
+    if (!response.ok) {
+      throw createServiceError('Forecast precipitation provider returned HTTP ' + response.status + '.', response.status >= 500 ? 502 : response.status);
+    }
+
+    let payload;
+    try {
+      payload = await response.json();
+    } catch {
+      throw createServiceError('Forecast precipitation provider returned invalid JSON.', 502);
+    }
+
+    const daily = payload?.daily;
+    if (!daily || !Array.isArray(daily.time)) {
+      throw createServiceError('Forecast precipitation provider returned incomplete data.', 502);
+    }
+
+    const entries = daily.time.map((date, i) => ({
+      date,
+      precipitation: daily.precipitation_sum?.[i] ?? null,
+    }));
+
+    return {
+      region: { latitude, longitude },
+      daily: entries,
+      dataProvider: 'Open-Meteo Forecast',
+      retrievedAt: new Date().toISOString(),
+    };
   }
 
-  if (!response.ok) {
-    throw createServiceError('Forecast precipitation provider returned HTTP ' + response.status + '.', response.status >= 500 ? 502 : response.status);
-  }
-
-  let payload;
-  try {
-    payload = await response.json();
-  } catch {
-    throw createServiceError('Forecast precipitation provider returned invalid JSON.', 502);
-  }
-
-  const daily = payload?.daily;
-  if (!daily || !Array.isArray(daily.time)) {
-    throw createServiceError('Forecast precipitation provider returned incomplete data.', 502);
-  }
-
-  const entries = daily.time.map((date, i) => ({
-    date,
-    precipitation: daily.precipitation_sum?.[i] ?? null,
-  }));
-
-  return {
-    region: { latitude, longitude },
-    daily: entries,
-    dataProvider: 'Open-Meteo Forecast',
-    retrievedAt: new Date().toISOString(),
-  };
+  throw createServiceError('Forecast precipitation request failed after retries.', 503);
 }
 
 export { getWeatherAnalysis, getAirQualityAnalysis, getPrecipitationAnalysis };
