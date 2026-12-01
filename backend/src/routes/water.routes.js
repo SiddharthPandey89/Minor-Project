@@ -8,7 +8,7 @@ const router = express.Router();
 const ML_SERVICE_URL = String(config.ML_SERVICE_URL || 'http://localhost:8000').replace(/\/$/, '');
 const ML_WATER_SURFACE_URL = `${ML_SERVICE_URL}/api/v1/water/surface-water`;
 const ML_WATER_BODIES_URL = `${ML_SERVICE_URL}/api/v1/water/nearby-bodies`;
-const ML_WATER_BODIES_TIMEOUT_MS = 90000; // 90 seconds for Overpass API
+const ML_WATER_BODIES_TIMEOUT_MS = 130000; // 130 seconds for Overpass API (with retries)
 const ML_REQUEST_TIMEOUT_MS = 120000; // 2 minutes for ML processing
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));

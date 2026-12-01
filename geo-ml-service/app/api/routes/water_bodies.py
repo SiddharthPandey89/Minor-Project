@@ -168,7 +168,7 @@ async def get_nearby_water_bodies(
                 radius_km=request.radius_km,
                 max_results=request.max_results,
             ),
-            timeout=45.0,  # Increased from 25s to 45s to allow retries
+            timeout=120.0,  # Increased from 45s to 120s to allow retries
         )
     except asyncio.TimeoutError:
         logger.error("Overpass query timed out for %s, %s", request.latitude, request.longitude)
