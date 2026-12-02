@@ -34,7 +34,14 @@ from rasterio.windows import Window, from_bounds
 
 from ...indicators.vegetation import classify_vegetation_density
 from ...ingestion.copernicus.sentinel import CopernicusSentinelClient
-from ...ingestion.registry import BoundingBox, DateRange, IngestionError, request_json
+from ...ingestion.registry import (
+    BoundingBox,
+    DateRange,
+    IngestionError,
+    ProviderRateLimitError,
+    ProviderUnavailableError,
+    request_json,
+)
 
 from app.common import provider_cache
 from app.intelligence.evidence import (
@@ -214,7 +221,12 @@ def _find_public_scene(
     *,
     days: int = SEARCH_DAYS,
     cloud_cover: float = MAX_CLOUD_COVER,
-) -> dict[str, Any] | None:
+) -> tuple[dict[str, Any] | None, bool]:
+    """Search Element84 public STAC for a usable Sentinel-2 scene.
+
+    Returns (scene, is_transient) where is_transient is True if the failure
+    was due to a retryable provider error (rate limit, timeout, network).
+    """
     end = datetime.now(timezone.utc)
     start = end - timedelta(days=days)
     payload = {
@@ -233,17 +245,24 @@ def _find_public_scene(
             timeout=REQUEST_TIMEOUT_SECONDS,
             retries=2,
         )
+    except ProviderRateLimitError as exc:
+        logger.warning("Element84 Earth Search rate-limited (days=%d, cloud=%s): %s", days, cloud_cover, exc)
+        return None, True
+    except ProviderUnavailableError as exc:
+        logger.warning("Element84 Earth Search unavailable (days=%d, cloud=%s): %s", days, cloud_cover, exc)
+        return None, True
     except IngestionError as exc:
-        logger.warning("Element84 Earth Search request failed (days=%d, cloud=%s): %s", days, cloud_cover, exc)
-        return None
+        logger.warning("Element84 Earth Search failed (days=%d, cloud=%s): %s", days, cloud_cover, exc)
+        return None, False
     if not isinstance(response, dict) or not isinstance(response.get("features"), list):
         logger.warning("Element84 Earth Search returned invalid response (days=%d, cloud=%s)", days, cloud_cover)
-        return None
-    return _select_scene(
+        return None, False
+    scene = _select_scene(
         response["features"],
         "Element 84 Earth Search Sentinel-2 COG",
         max_cloud_cover=cloud_cover,
     )
+    return scene, False
 
 
 def _find_scene(bbox: BoundingBox) -> dict[str, Any] | None:
@@ -253,12 +272,18 @@ def _find_scene(bbox: BoundingBox) -> dict[str, Any] | None:
     cloudy or infrequently observed regions are not incorrectly reported as
     unsupported. Copernicus is tried first at each tier, with Element84 as
     fallback.
+
+    Raises VegetationProviderError when all providers fail with transient
+    errors (rate limits, timeouts, network errors) so the caller can return
+    a retryable 503 instead of a false coverage gap.
     """
     last_error: str | None = None
+    all_transient = True
     for tier in SEARCH_TIERS:
         days = tier["days"]
         cloud_cover = tier["cloud_cover"]
         copernicus_error: str | None = None
+        copernicus_transient = False
 
         # Try Copernicus Data Space first at this tier.
         try:
@@ -272,8 +297,19 @@ def _find_scene(bbox: BoundingBox) -> dict[str, Any] | None:
                 cloud_cover_max=cloud_cover,
                 limit=20,
             )
+        except ProviderRateLimitError as exc:
+            copernicus_error = str(exc)
+            copernicus_transient = True
+            logger.warning("Copernicus search rate-limited (days=%d, cloud=%s): %s", days, cloud_cover, exc)
+            result = None
+        except ProviderUnavailableError as exc:
+            copernicus_error = str(exc)
+            copernicus_transient = True
+            logger.warning("Copernicus search unavailable (days=%d, cloud=%s): %s", days, cloud_cover, exc)
+            result = None
         except IngestionError as exc:
             copernicus_error = str(exc)
+            all_transient = False
             logger.warning("Copernicus search failed (days=%d, cloud=%s): %s", days, cloud_cover, exc)
             result = None
 
@@ -288,13 +324,23 @@ def _find_scene(bbox: BoundingBox) -> dict[str, Any] | None:
             )
 
         # Fall back to Element84 public STAC at this tier.
-        scene = _find_public_scene(bbox, days=days, cloud_cover=cloud_cover)
+        scene, elem84_transient = _find_public_scene_with_status(bbox, days=days, cloud_cover=cloud_cover)
         if scene is not None:
             return scene
+
+        if not copernicus_transient:
+            all_transient = False
+        if not elem84_transient:
+            all_transient = False
 
         last_error = copernicus_error or f"No Sentinel-2 scene found (days={days}, cloud_cover={cloud_cover}%)."
 
     logger.warning("No usable Sentinel-2 scene found across all tiers: %s", last_error)
+    if all_transient and last_error:
+        raise VegetationProviderError(
+            "Vegetation search temporarily unavailable due to upstream provider errors. "
+            "Please retry shortly."
+        )
     return None
 
 
