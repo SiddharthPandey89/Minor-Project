@@ -324,7 +324,7 @@ def _find_scene(bbox: BoundingBox) -> dict[str, Any] | None:
             )
 
         # Fall back to Element84 public STAC at this tier.
-        scene, elem84_transient = _find_public_scene_with_status(bbox, days=days, cloud_cover=cloud_cover)
+        scene, elem84_transient = _find_public_scene(bbox, days=days, cloud_cover=cloud_cover)
         if scene is not None:
             return scene
 
