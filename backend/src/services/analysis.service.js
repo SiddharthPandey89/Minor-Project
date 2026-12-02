@@ -232,6 +232,7 @@ const fetchOpenMeteo = async ({ latitude, longitude, source }) => {
     forecastDaysReceived,
     timezone: TIMEZONE,
   };
+  }
 };
 
 // --- Provider: Open-Meteo Air Quality (primary, no key required) ---
@@ -248,6 +249,9 @@ const fetchOpenMeteoAirQuality = async ({ latitude, longitude, source }) => {
   externalWeatherCallCount += 1;
   console.log(`[AirQuality][${INSTANCE_ID}] Open-Meteo Air Quality call #${externalWeatherCallCount} source=${source} lat=${latitude} lon=${longitude}`);
 
+  let payload;
+  let hourly;
+  let hu;
   let lastError;
   for (let attempt = 0; attempt <= OPEN_METEO_MAX_RETRIES; attempt++) {
     let response;
@@ -294,7 +298,6 @@ const fetchOpenMeteoAirQuality = async ({ latitude, longitude, source }) => {
       throw lastError;
     }
 
-    let payload;
     try { payload = await response.json(); } catch {
       lastError = createServiceError('Open-Meteo Air Quality returned invalid JSON.', 502, { provider: 'open-meteo-air-quality' });
       if (attempt < OPEN_METEO_MAX_RETRIES) {
@@ -305,8 +308,8 @@ const fetchOpenMeteoAirQuality = async ({ latitude, longitude, source }) => {
       throw lastError;
     }
 
-    const hourly = payload?.hourly;
-    const hu = payload?.hourly_units || {};
+    hourly = payload?.hourly;
+    hu = payload?.hourly_units || {};
 
     if (!hourly || !hourly.time || !Array.isArray(hourly.time)) {
       lastError = createServiceError('Open-Meteo Air Quality returned incomplete response.', 502, { provider: 'open-meteo-air-quality' });
@@ -317,19 +320,7 @@ const fetchOpenMeteoAirQuality = async ({ latitude, longitude, source }) => {
       }
       throw lastError;
     }
-    throw createServiceError(`Open-Meteo Air Quality returned HTTP ${response.status}.`, response.status >= 500 ? 502 : response.status, { provider: 'open-meteo-air-quality' });
-  }
-
-  let payload;
-  try { payload = await response.json(); } catch {
-    throw createServiceError('Open-Meteo Air Quality returned invalid JSON.', 502, { provider: 'open-meteo-air-quality' });
-  }
-
-  const hourly = payload?.hourly;
-  const hu = payload?.hourly_units || {};
-
-  if (!hourly || !hourly.time || !Array.isArray(hourly.time)) {
-    throw createServiceError('Open-Meteo Air Quality returned incomplete response.', 502, { provider: 'open-meteo-air-quality' });
+    break;
   }
 
   // Find the current hour index (closest to now in UTC)
@@ -767,9 +758,6 @@ const getAirQualityAnalysis = async ({ regionName, latitude, longitude, source =
   console.log(`[AirQuality][${INSTANCE_ID}] STARTING new fetch key=${key} source=${source}`);
   return promise;
 };
-
-export { INSTANCE_ID, externalWeatherCallCount };
-
 
 const OPEN_METEO_ARCHIVE_URL = 'https://archive-api.open-meteo.com/v1/archive';
 
