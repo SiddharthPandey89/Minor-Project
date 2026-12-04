@@ -278,7 +278,7 @@ def _find_scene(bbox: BoundingBox) -> dict[str, Any] | None:
     a retryable 503 instead of a false coverage gap.
     """
     last_error: str | None = None
-    all_transient = True
+    any_transient = False
     for tier in SEARCH_TIERS:
         days = tier["days"]
         cloud_cover = tier["cloud_cover"]
@@ -300,16 +300,17 @@ def _find_scene(bbox: BoundingBox) -> dict[str, Any] | None:
         except ProviderRateLimitError as exc:
             copernicus_error = str(exc)
             copernicus_transient = True
+            any_transient = True
             logger.warning("Copernicus search rate-limited (days=%d, cloud=%s): %s", days, cloud_cover, exc)
             result = None
         except ProviderUnavailableError as exc:
             copernicus_error = str(exc)
             copernicus_transient = True
+            any_transient = True
             logger.warning("Copernicus search unavailable (days=%d, cloud=%s): %s", days, cloud_cover, exc)
             result = None
         except IngestionError as exc:
             copernicus_error = str(exc)
-            all_transient = False
             logger.warning("Copernicus search failed (days=%d, cloud=%s): %s", days, cloud_cover, exc)
             result = None
 
@@ -328,15 +329,13 @@ def _find_scene(bbox: BoundingBox) -> dict[str, Any] | None:
         if scene is not None:
             return scene
 
-        if not copernicus_transient:
-            all_transient = False
-        if not elem84_transient:
-            all_transient = False
+        if elem84_transient:
+            any_transient = True
 
         last_error = copernicus_error or f"No Sentinel-2 scene found (days={days}, cloud_cover={cloud_cover}%)."
 
     logger.warning("No usable Sentinel-2 scene found across all tiers: %s", last_error)
-    if all_transient and last_error:
+    if any_transient and last_error:
         raise VegetationProviderError(
             "Vegetation search temporarily unavailable due to upstream provider errors. "
             "Please retry shortly."

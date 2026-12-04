@@ -595,15 +595,17 @@ class ProviderChain:
 
             results.append(result)
 
-        # All providers failed - return the most specific failure
-        # Prefer coverage gap over outage over rate limit
+        # All providers failed - return the most informative failure.
+        # Transient errors (rate limit, provider outage) take priority over
+        # permanent coverage gaps so the caller can return 503 and allow
+        # retries instead of caching a false "no data" result.
         reason_priority = {
-            REASON_NO_COVERAGE: 0,
-            REASON_MASKED_NON_SOIL: 1,
-            REASON_RATE_LIMITED: 2,
-            REASON_PROVIDER_OUTAGE: 3,
-            REASON_CLOUD_OBSCURED: 4,
-            REASON_POLAR_NIGHT: 5,
+            REASON_RATE_LIMITED: 0,
+            REASON_PROVIDER_OUTAGE: 1,
+            REASON_CLOUD_OBSCURED: 2,
+            REASON_POLAR_NIGHT: 3,
+            REASON_MASKED_NON_SOIL: 4,
+            REASON_NO_COVERAGE: 5,
         }
         results.sort(
             key=lambda r: reason_priority.get(r.reason_code, 99)
